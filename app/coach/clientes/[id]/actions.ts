@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { armarPlan } from '@/engine/plan';
 import { distribucionConcurrente, sesionesRunning } from '@/engine/running';
+import { adaptarEjercicio, type EjLib } from '@/engine/equipamiento';
 import type { Nivel, Sexo } from '@/engine/types';
 
 export async function guardarRevision(formData: FormData): Promise<void> {
@@ -35,10 +36,11 @@ export async function generarPlan(formData: FormData): Promise<void> {
 
   const { data: det } = await supabase
     .from('client_details')
-    .select('sexo, nivel, objetivo, dias_disponibles')
+    .select('sexo, nivel, objetivo, dias_disponibles, equipamiento')
     .eq('id', clientId)
     .maybeSingle();
   if (!det?.sexo || !det?.nivel) return;
+  const equipo = (det.equipamiento as string | null) ?? 'Gimnasio completo';
 
   // Testeo: cargas iniciales + distancia del Cooper (para las zonas de running).
   const cargas: Record<string, number | null> = {};
@@ -63,9 +65,12 @@ export async function generarPlan(formData: FormData): Promise<void> {
     }
   }
 
-  // Mapa nombre -> id de la librería.
-  const { data: exs } = await supabase.from('exercises').select('id, nombre').is('coach_id', null);
-  const idPorNombre = new Map((exs ?? []).map((e) => [e.nombre as string, e.id as string]));
+  // Librería completa (para adaptar al equipo del cliente).
+  const { data: exs } = await supabase
+    .from('exercises')
+    .select('id, nombre, patron, tipo, tren, equipamiento')
+    .is('coach_id', null);
+  const libreria = (exs ?? []) as EjLib[];
 
   // Distribución concurrente (fuerza + running) según objetivo y días.
   const dias = det.dias_disponibles ?? 4;
@@ -133,17 +138,19 @@ export async function generarPlan(formData: FormData): Promise<void> {
 
     const filas = dia.items
       .map((it, j) => {
-        const exId = idPorNombre.get(it.nombre);
-        if (!exId) return null;
+        // Adaptar el ejercicio al equipo del cliente (sustituye por patrón si hace falta).
+        const elegido = adaptarEjercicio(it.nombre, equipo, libreria);
+        if (!elegido) return null; // sin opción para ese patrón/equipo -> se omite
+        const mismoEjercicio = elegido.nombre === it.nombre;
         return {
           workout_day_id: wd.id,
-          exercise_id: exId,
+          exercise_id: elegido.id,
           orden: j,
           series_objetivo: it.series,
           rep_min: it.repMin,
           rep_max: it.repMax,
           rir_objetivo: it.rir,
-          carga_actual: it.carga,
+          carga_actual: mismoEjercicio ? it.carga : null, // si es sustituto, sin carga del testeo
           tecnica_aprobada: false,
           bloque: it.bloque,
           agrupacion: it.agrupacion,
