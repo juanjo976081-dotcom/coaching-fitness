@@ -119,6 +119,47 @@ export async function generarPlan(formData: FormData): Promise<void> {
   redirect(`/coach/clientes/${clientId}`);
 }
 
+// Aprueba una propuesta de progresión: aplica la carga al ejercicio del plan.
+export async function aprobarPropuesta(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  const proposalId = String(formData.get('proposal_id') ?? '');
+  const dayExerciseId = String(formData.get('day_exercise_id') ?? '');
+  const cargaStr = String(formData.get('carga_final') ?? '').trim();
+  if (!clientId || !proposalId || !dayExerciseId) return;
+  const cargaFinal = cargaStr === '' ? null : Number(cargaStr);
+
+  const supabase = await createClient();
+
+  if (cargaFinal != null && !Number.isNaN(cargaFinal)) {
+    await supabase.from('day_exercises').update({ carga_actual: cargaFinal }).eq('id', dayExerciseId);
+  }
+  await supabase
+    .from('progression_proposals')
+    .update({
+      estado: 'aprobada',
+      resolved_at: new Date().toISOString(),
+      ajuste_coach: cargaFinal != null ? { carga_final: cargaFinal } : null,
+    })
+    .eq('id', proposalId);
+
+  revalidatePath(`/coach/clientes/${clientId}`);
+  redirect(`/coach/clientes/${clientId}`);
+}
+
+// Rechaza una propuesta (no cambia el plan).
+export async function rechazarPropuesta(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  const proposalId = String(formData.get('proposal_id') ?? '');
+  if (!clientId || !proposalId) return;
+  const supabase = await createClient();
+  await supabase
+    .from('progression_proposals')
+    .update({ estado: 'rechazada', resolved_at: new Date().toISOString() })
+    .eq('id', proposalId);
+  revalidatePath(`/coach/clientes/${clientId}`);
+  redirect(`/coach/clientes/${clientId}`);
+}
+
 // Activa el plan (y archiva cualquier otro activo del cliente).
 export async function activarPlan(formData: FormData): Promise<void> {
   const clientId = String(formData.get('client_id') ?? '');

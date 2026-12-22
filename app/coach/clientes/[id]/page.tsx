@@ -2,7 +2,31 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { guardarRevision, generarPlan, activarPlan } from './actions';
+import {
+  guardarRevision,
+  generarPlan,
+  activarPlan,
+  aprobarPropuesta,
+  rechazarPropuesta,
+} from './actions';
+
+interface Propuesta {
+  id: string;
+  tipo: string;
+  carga_actual: number | null;
+  carga_propuesta: number | null;
+  rep_objetivo_nuevo: number | null;
+  razon: string | null;
+  frenos: string[] | null;
+  day_exercises: { id: string; exercises: { nombre: string } | null } | null;
+}
+
+const TIPO_LABEL: Record<string, string> = {
+  subir: '⬆️ Subir carga',
+  bajar: '⬇️ Bajar carga',
+  mantener: '➡️ Mantener',
+  sumar_rep: '➕ Sumar rep',
+};
 
 interface DiaPlan {
   id: string;
@@ -120,6 +144,17 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
   const plan = planRaw as
     | { id: string; estado: string; semana: number; workout_days: DiaPlan[] }
     | null;
+
+  // Propuestas de progresión pendientes.
+  const { data: propRaw } = await supabase
+    .from('progression_proposals')
+    .select(
+      'id, tipo, carga_actual, carga_propuesta, rep_objetivo_nuevo, razon, frenos, created_at, day_exercises(id, exercises(nombre))',
+    )
+    .eq('client_id', id)
+    .eq('estado', 'pendiente')
+    .order('created_at', { ascending: false });
+  const propuestas = (propRaw ?? []) as unknown as Propuesta[];
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -240,6 +275,62 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
             </form>
           </section>
         </>
+      )}
+
+      {propuestas.length > 0 && (
+        <section className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <h2 className="font-semibold text-slate-900">
+            Propuestas de progresión ({propuestas.length})
+          </h2>
+          <p className="text-sm text-slate-600">Revisá y aprobá o ajustá la carga de cada una.</p>
+          <div className="mt-3 space-y-3">
+            {propuestas.map((p) => (
+              <div key={p.id} className="rounded-lg border border-slate-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-slate-900">
+                    {p.day_exercises?.exercises?.nombre ?? 'Ejercicio'}
+                  </span>
+                  <span className="text-sm">{TIPO_LABEL[p.tipo] ?? p.tipo}</span>
+                </div>
+                <p className="mt-1 text-sm text-slate-600">
+                  {p.carga_actual ?? '—'} kg → <b>{p.carga_propuesta ?? '—'} kg</b>
+                  {p.rep_objetivo_nuevo ? ` · meta ${p.rep_objetivo_nuevo} reps` : ''}
+                </p>
+                {p.razon && <p className="mt-1 text-xs text-slate-500">{p.razon}</p>}
+                {p.frenos && p.frenos.length > 0 && (
+                  <p className="text-xs text-amber-700">Frenos: {p.frenos.join(', ')}</p>
+                )}
+                <div className="mt-2 flex flex-wrap items-end gap-2">
+                  <form action={aprobarPropuesta} className="flex items-end gap-2">
+                    <input type="hidden" name="client_id" value={id} />
+                    <input type="hidden" name="proposal_id" value={p.id} />
+                    <input type="hidden" name="day_exercise_id" value={p.day_exercises?.id ?? ''} />
+                    <div>
+                      <label className="block text-xs text-slate-500">Carga final (kg)</label>
+                      <input
+                        name="carga_final"
+                        type="number"
+                        step="0.5"
+                        defaultValue={p.carga_propuesta ?? ''}
+                        className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm outline-none focus:border-marca-acento"
+                      />
+                    </div>
+                    <button className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-white">
+                      Aprobar
+                    </button>
+                  </form>
+                  <form action={rechazarPropuesta}>
+                    <input type="hidden" name="client_id" value={id} />
+                    <input type="hidden" name="proposal_id" value={p.id} />
+                    <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600">
+                      Rechazar
+                    </button>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {detalle.nivel && (

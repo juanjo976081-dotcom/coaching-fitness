@@ -4,7 +4,12 @@ import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 
-export default async function ClienteHome() {
+export default async function ClienteHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ sesion?: string }>;
+}) {
+  const { sesion: sesionOk } = await searchParams;
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
   if (perfil?.rol === 'coach') redirect('/coach');
@@ -55,6 +60,12 @@ export default async function ClienteHome() {
           </button>
         </form>
       </header>
+
+      {sesionOk === 'ok' && (
+        <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+          ✅ ¡Sesión registrada! Tu coach va a revisar tu progreso y ajustar las cargas.
+        </div>
+      )}
 
       {plan ? (
         <section className="mt-8">
