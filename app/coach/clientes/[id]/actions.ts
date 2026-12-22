@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { armarPlan } from '@/engine/plan';
-import { distribucionConcurrente, sesionesRunning } from '@/engine/running';
+import { distribucionConcurrente, sesionesRunning, type SesionRunning } from '@/engine/running';
+import { semanasHasta, planSemanaCarrera, type DistanciaCarrera } from '@/engine/plan-carrera';
 import { adaptarEjercicio, type EjLib } from '@/engine/equipamiento';
 import type { Nivel, Sexo } from '@/engine/types';
 
@@ -36,7 +37,7 @@ export async function generarPlan(formData: FormData): Promise<void> {
 
   const { data: det } = await supabase
     .from('client_details')
-    .select('sexo, nivel, objetivo, dias_disponibles, equipamiento')
+    .select('sexo, nivel, objetivo, dias_disponibles, equipamiento, carrera_distancia, carrera_fecha')
     .eq('id', clientId)
     .maybeSingle();
   if (!det?.sexo || !det?.nivel) return;
@@ -72,13 +73,37 @@ export async function generarPlan(formData: FormData): Promise<void> {
     .is('coach_id', null);
   const libreria = (exs ?? []) as EjLib[];
 
-  // Distribución concurrente (fuerza + running) según objetivo y días.
+  // Objetivo -> cuántos días de fuerza y qué sesiones de running.
+  const objetivo = det.objetivo ?? '';
   const dias = det.dias_disponibles ?? 4;
-  const dist = distribucionConcurrente(det.objetivo ?? '', dias);
+  const esCarrera = objetivo === 'Correr una carrera';
+  const esRunningObj = esCarrera || objetivo === 'Mejorar mi running';
+
+  let runs: SesionRunning[];
+  let fuerzaCount: number;
+  let splitLabel: string;
+
+  if (esRunningObj) {
+    fuerzaCount = 2; // fuerza complementaria para corredores
+    if (esCarrera && det.carrera_fecha) {
+      const total = semanasHasta(det.carrera_fecha as string);
+      const dist = (det.carrera_distancia as DistanciaCarrera | null) ?? '10K';
+      const wk = planSemanaCarrera(1, total, dist, cooperKm);
+      runs = wk.sesiones;
+      splitLabel = `Carrera ${dist} · sem 1/${total} · ${wk.bloque}`;
+    } else {
+      runs = sesionesRunning(3, cooperKm);
+      splitLabel = 'Mejorar running · 3 running + 2 fuerza';
+    }
+  } else {
+    const dist = distribucionConcurrente(objetivo, dias);
+    runs = sesionesRunning(dist.running, cooperKm);
+    fuerzaCount = dist.fuerza;
+    splitLabel = `${dist.fuerza} fuerza + ${dist.running} running`;
+  }
 
   const planGen = armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas);
-  const diasFuerza = planGen.dias.slice(0, dist.fuerza);
-  const runs = sesionesRunning(dist.running, cooperKm);
+  const diasFuerza = planGen.dias.slice(0, fuerzaCount);
 
   // Intercalar fuerza y running: F, R, F, R...
   type Item =
@@ -105,7 +130,7 @@ export async function generarPlan(formData: FormData): Promise<void> {
     .from('plans')
     .insert({
       client_id: clientId,
-      split: `${dist.fuerza} fuerza + ${dist.running} running`,
+      split: splitLabel,
       bloque: 1,
       semana: 1,
       estado: 'borrador',

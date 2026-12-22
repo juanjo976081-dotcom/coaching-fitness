@@ -35,7 +35,7 @@ export default async function ClienteHome({
   // ¿Hay plan activo?
   const { data: plan } = await supabase
     .from('plans')
-    .select('id, workout_days(id, nombre, orden, tipo)')
+    .select('id, split, workout_days(id, nombre, orden, tipo)')
     .eq('client_id', user.id)
     .eq('estado', 'activo')
     .limit(1)
@@ -70,7 +70,9 @@ export default async function ClienteHome({
       {plan ? (
         <section className="mt-8">
           <h2 className="font-semibold text-slate-900">Tu plan</h2>
-          <p className="text-sm text-slate-500">Elegí el día que te toca entrenar.</p>
+          <p className="text-sm text-slate-500">
+            {plan.split ? `${plan.split} · ` : ''}Elegí el día que te toca entrenar.
+          </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {dias.map((d, i) => (
               <Link

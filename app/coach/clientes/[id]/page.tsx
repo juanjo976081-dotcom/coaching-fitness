@@ -145,14 +145,14 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
   const { data: planRaw } = await supabase
     .from('plans')
     .select(
-      'id, estado, semana, workout_days(id, nombre, orden, day_exercises(orden, series_objetivo, rep_min, rep_max, rir_objetivo, carga_actual, bloque, agrupacion, descanso_seg, metodo, exercises(nombre)))',
+      'id, estado, semana, split, workout_days(id, nombre, orden, tipo, running, day_exercises(orden, series_objetivo, rep_min, rep_max, rir_objetivo, carga_actual, bloque, agrupacion, descanso_seg, metodo, exercises(nombre)))',
     )
     .eq('client_id', id)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   const plan = planRaw as
-    | { id: string; estado: string; semana: number; workout_days: DiaPlan[] }
+    | { id: string; estado: string; semana: number; split: string | null; workout_days: DiaPlan[] }
     | null;
 
   // Propuestas de progresión pendientes.
@@ -346,6 +346,7 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
       {detalle.nivel && (
         <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
           <h2 className="font-semibold text-slate-900">Plan de entrenamiento</h2>
+          {plan?.split && <p className="text-sm text-slate-500">{plan.split}</p>}
           {!plan ? (
             <>
               <p className="mt-1 text-sm text-slate-500">

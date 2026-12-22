@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { guardarOnboarding, type EstadoForm } from './actions';
 
 const input =
@@ -12,6 +12,7 @@ export default function OnboardingPage() {
     guardarOnboarding,
     null,
   );
+  const [objetivo, setObjetivo] = useState('');
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
@@ -45,16 +46,49 @@ export default function OnboardingPage() {
           <label className={label} htmlFor="objetivo">
             Tu objetivo principal
           </label>
-          <select id="objetivo" name="objetivo" required className={input} defaultValue="">
+          <select
+            id="objetivo"
+            name="objetivo"
+            required
+            className={input}
+            value={objetivo}
+            onChange={(e) => setObjetivo(e.target.value)}
+          >
             <option value="" disabled>
               Elegí…
             </option>
             <option value="Bajar grasa">Bajar grasa</option>
             <option value="Recomposición corporal">Recomposición (bajar grasa y ganar músculo)</option>
             <option value="Ganar músculo">Ganar músculo</option>
-            <option value="Rendimiento">Rendimiento / fuerza</option>
+            <option value="Mejorar mi running">Mejorar mi running</option>
+            <option value="Correr una carrera">Correr una carrera (con fecha)</option>
           </select>
         </div>
+
+        {objetivo === 'Correr una carrera' && (
+          <div className="rounded-xl border border-marca-acento/30 bg-blue-50 p-3">
+            <p className="text-sm font-medium text-slate-700">Tu carrera</p>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-slate-500" htmlFor="carrera_distancia">
+                  Distancia
+                </label>
+                <select id="carrera_distancia" name="carrera_distancia" className={input} defaultValue="10K">
+                  <option value="5K">5K</option>
+                  <option value="10K">10K</option>
+                  <option value="21K">21K (media)</option>
+                  <option value="42K">42K (maratón)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-slate-500" htmlFor="carrera_fecha">
+                  Fecha
+                </label>
+                <input id="carrera_fecha" name="carrera_fecha" type="date" className={input} />
+              </div>
+            </div>
+          </div>
+        )}
 
         <div>
           <label className={label} htmlFor="dias_disponibles">
