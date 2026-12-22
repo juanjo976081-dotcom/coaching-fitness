@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { signOut } from '@/app/login/actions';
@@ -21,7 +22,21 @@ export default async function CoachHome() {
         </form>
       </header>
 
-      <section className="mt-8 rounded-xl border border-slate-200 bg-white p-5">
+      <nav className="mt-8 grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/coach/libreria"
+          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-marca-acento"
+        >
+          <h2 className="font-semibold text-slate-900">💪 Librería de ejercicios</h2>
+          <p className="mt-1 text-sm text-slate-500">Ver y revisar los ejercicios base.</p>
+        </Link>
+        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 opacity-60">
+          <h2 className="font-semibold text-slate-900">👥 Clientes</h2>
+          <p className="mt-1 text-sm text-slate-500">Próxima rebanada.</p>
+        </div>
+      </nav>
+
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold text-slate-900">Próximas rebanadas</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
           <li>Librería de ejercicios (rutinas base hombre/mujer)</li>
