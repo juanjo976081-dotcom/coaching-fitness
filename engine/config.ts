@@ -44,6 +44,17 @@ export const CONFIG_MOTOR = {
 
   // Cuántas series deben cumplir una condición para considerarla "repetida".
   seriesParaRepetido: 2,
+
+  // Descansos (segundos). Principales = series solas con descanso largo (fuerza).
+  // Accesorios = bi-series con descanso corto.
+  descansoSeg: {
+    principalFuerza: 180,
+    principalHipertrofia: 120,
+    principalMetabolico: 90,
+    biserieTransicion: 20, // entre los dos ejercicios de la bi-serie
+    biserie: 75, // después del par
+    accesorioSolo: 75, // accesorio suelto (sin par)
+  },
 } as const;
 
 // Split según sexo y nivel (sección 8 del brief).

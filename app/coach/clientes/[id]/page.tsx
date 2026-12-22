@@ -2,7 +2,59 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { guardarRevision } from './actions';
+import { guardarRevision, generarPlan, activarPlan } from './actions';
+
+interface DiaPlan {
+  id: string;
+  nombre: string;
+  orden: number;
+  day_exercises: {
+    orden: number;
+    series_objetivo: number;
+    rep_min: number;
+    rep_max: number;
+    rir_objetivo: number;
+    carga_actual: number | null;
+    bloque: string | null;
+    agrupacion: string | null;
+    descanso_seg: number | null;
+    metodo: string | null;
+    exercises: { nombre: string } | null;
+  }[];
+}
+
+function descansoTxt(seg: number | null): string {
+  if (!seg) return '';
+  if (seg >= 60) return `${Math.round(seg / 60)} min desc`;
+  return `${seg}s desc`;
+}
+
+function PlanView({ dias }: { dias: DiaPlan[] }) {
+  const ordenados = [...dias].sort((a, b) => a.orden - b.orden);
+  return (
+    <div className="mt-3 space-y-4">
+      {ordenados.map((d) => (
+        <div key={d.id} className="rounded-lg border border-slate-200 p-3">
+          <p className="font-medium text-slate-900">{d.nombre}</p>
+          <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
+            {[...d.day_exercises]
+              .sort((a, b) => a.orden - b.orden)
+              .map((e, i) => (
+                <li key={i}>
+                  <span className="font-medium text-slate-400">{e.bloque}</span>{' '}
+                  {e.exercises?.nombre ?? '—'} — {e.series_objetivo}×{e.rep_min}-{e.rep_max} · RIR {e.rir_objetivo}
+                  {e.carga_actual != null ? ` · ${e.carga_actual} kg` : ''}
+                  {e.agrupacion === 'biserie' ? ' · bi-serie' : ''}
+                  {e.descanso_seg ? ` · ${descansoTxt(e.descanso_seg)}` : ''}
+                  {e.metodo ? ` · ${e.metodo}` : ''}
+                </li>
+              ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function edadDe(fecha: string | null): number | null {
   if (!fecha) return null;
@@ -54,6 +106,20 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
   const med = (assessment?.mediciones ?? {}) as Record<string, number | null>;
   const res = (assessment?.test_resistencia ?? {}) as Record<string, number | string | null>;
   const edad = edadDe(detalle.fecha_nacimiento as string | null);
+
+  // Plan más reciente (con días y ejercicios).
+  const { data: planRaw } = await supabase
+    .from('plans')
+    .select(
+      'id, estado, semana, workout_days(id, nombre, orden, day_exercises(orden, series_objetivo, rep_min, rep_max, rir_objetivo, carga_actual, bloque, agrupacion, descanso_seg, metodo, exercises(nombre)))',
+    )
+    .eq('client_id', id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const plan = planRaw as
+    | { id: string; estado: string; semana: number; workout_days: DiaPlan[] }
+    | null;
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -174,6 +240,54 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
             </form>
           </section>
         </>
+      )}
+
+      {detalle.nivel && (
+        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="font-semibold text-slate-900">Plan de entrenamiento</h2>
+          {!plan ? (
+            <>
+              <p className="mt-1 text-sm text-slate-500">
+                Generá el plan de gym a partir del nivel y las cargas del testeo.
+              </p>
+              <form action={generarPlan} className="mt-3">
+                <input type="hidden" name="client_id" value={id} />
+                <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-white">
+                  Generar plan
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-slate-600">
+                Estado:{' '}
+                {plan.estado === 'activo' ? (
+                  <span className="font-medium text-green-700">activo ✅</span>
+                ) : (
+                  <span className="font-medium text-amber-700">borrador (revisá y activá)</span>
+                )}
+              </p>
+              <PlanView dias={plan.workout_days ?? []} />
+              <div className="mt-4 flex gap-2">
+                {plan.estado !== 'activo' && (
+                  <form action={activarPlan}>
+                    <input type="hidden" name="client_id" value={id} />
+                    <input type="hidden" name="plan_id" value={plan.id} />
+                    <button className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white">
+                      Activar plan
+                    </button>
+                  </form>
+                )}
+                <form action={generarPlan}>
+                  <input type="hidden" name="client_id" value={id} />
+                  <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">
+                    Regenerar
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+        </section>
       )}
     </main>
   );
