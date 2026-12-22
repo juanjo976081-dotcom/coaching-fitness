@@ -1,11 +1,34 @@
 import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
+import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 
 export default async function ClienteHome() {
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
   if (perfil?.rol === 'coach') redirect('/coach');
+
+  const supabase = await createClient();
+
+  // ¿Completó el cuestionario?
+  const { data: detalle } = await supabase
+    .from('client_details')
+    .select('id, objetivo')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (!detalle) redirect('/cliente/onboarding');
+
+  // ¿Hizo el testeo?
+  const { data: assessment } = await supabase
+    .from('assessments')
+    .select('id, estado')
+    .eq('client_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!assessment) redirect('/cliente/testeo');
+
+  const enRevision = assessment.estado !== 'revisado';
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
@@ -22,10 +45,22 @@ export default async function ClienteHome() {
       </header>
 
       <section className="mt-8 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold text-slate-900">Todavía no tenés plan</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          Cuando tu coach active tu plan, acá vas a ver tu entreno del día y vas a registrar tus series.
-        </p>
+        {enRevision ? (
+          <>
+            <h2 className="font-semibold text-slate-900">✅ Testeo enviado</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Tu coach está revisando tu testeo para definir tu nivel y tus cargas. Apenas active tu plan,
+              lo vas a ver acá.
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="font-semibold text-slate-900">Tu coach está armando tu plan</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Ya tenés nivel asignado. En cuanto tu plan esté activo, vas a ver tu entreno del día acá.
+            </p>
+          </>
+        )}
       </section>
     </main>
   );
