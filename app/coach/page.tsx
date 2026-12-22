@@ -30,10 +30,13 @@ export default async function CoachHome() {
           <h2 className="font-semibold text-slate-900">💪 Librería de ejercicios</h2>
           <p className="mt-1 text-sm text-slate-500">Ver y revisar los ejercicios base.</p>
         </Link>
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 opacity-60">
+        <Link
+          href="/coach/clientes"
+          className="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-marca-acento"
+        >
           <h2 className="font-semibold text-slate-900">👥 Clientes</h2>
-          <p className="mt-1 text-sm text-slate-500">Próxima rebanada.</p>
-        </div>
+          <p className="mt-1 text-sm text-slate-500">Ver testeos y asignar nivel.</p>
+        </Link>
       </nav>
 
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">

@@ -1,43 +1,63 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
+import TesteoForm, { type EjercicioFuerza } from './TesteoForm';
 
-// Marcador de posición — el testeo completo (fuerza, medidas, Cooper) se construye
-// en la rebanada 5b.
+// Patrón -> ejercicio de referencia + rango objetivo del testeo (RIR 2).
+const REFERENCIAS: { patron: string; nombre: string; rango: string }[] = [
+  { patron: 'rodilla_dominante', nombre: 'Sentadilla con barra', rango: '8-10 reps a RIR 2' },
+  { patron: 'bisagra_cadera', nombre: 'Peso muerto rumano', rango: '8-10 reps a RIR 2' },
+  { patron: 'empuje_horizontal', nombre: 'Press de banca', rango: '8-10 reps a RIR 2' },
+  { patron: 'empuje_vertical', nombre: 'Press militar de pie', rango: '8-10 reps a RIR 2' },
+  { patron: 'traccion_vertical', nombre: 'Jalón al pecho', rango: '8-12 reps a RIR 2' },
+  { patron: 'traccion_horizontal', nombre: 'Remo con barra', rango: '10-12 reps a RIR 2' },
+];
+
 export default async function TesteoPage() {
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
   if (perfil?.rol === 'coach') redirect('/coach');
 
   const supabase = await createClient();
+
   const { data: detalle } = await supabase
     .from('client_details')
-    .select('id, objetivo, dias_disponibles, equipamiento')
+    .select('id')
     .eq('id', user.id)
     .maybeSingle();
   if (!detalle) redirect('/cliente/onboarding');
 
+  // Si ya hizo el testeo, no lo repite.
+  const { data: yaTiene } = await supabase
+    .from('assessments')
+    .select('id')
+    .eq('client_id', user.id)
+    .limit(1)
+    .maybeSingle();
+  if (yaTiene) redirect('/cliente');
+
+  // Buscar los 6 ejercicios de referencia (globales).
+  const nombres = REFERENCIAS.map((r) => r.nombre);
+  const { data: ejs } = await supabase
+    .from('exercises')
+    .select('id, nombre')
+    .is('coach_id', null)
+    .in('nombre', nombres);
+
+  const porNombre = new Map((ejs ?? []).map((e) => [e.nombre as string, e.id as string]));
+  const ejercicios: EjercicioFuerza[] = REFERENCIAS.flatMap((r) => {
+    const id = porNombre.get(r.nombre);
+    return id ? [{ patron: r.patron, exerciseId: id, nombre: r.nombre, rango: r.rango }] : [];
+  });
+
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
+    <main className="mx-auto max-w-md px-4 py-8">
       <h1 className="text-2xl font-bold text-slate-900">Tu testeo inicial</h1>
       <p className="mt-2 text-sm text-slate-600">
-        El siguiente paso es el testeo: medidas, test de fuerza por RIR y test de Cooper. Lo estamos
-        preparando (rebanada 5b).
+        Esto define tu nivel y tus cargas de arranque. Hacelo con calma y buena técnica. Tu coach lo revisa
+        después.
       </p>
-
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
-        <p className="font-medium text-slate-900">Tus datos quedaron guardados:</p>
-        <ul className="mt-2 space-y-1">
-          <li>🎯 Objetivo: {detalle.objetivo}</li>
-          <li>📅 Días/semana: {detalle.dias_disponibles}</li>
-          <li>🏋️ Equipo: {detalle.equipamiento}</li>
-        </ul>
-      </div>
-
-      <Link href="/cliente" className="mt-6 inline-block text-sm text-marca-acento">
-        ← Volver
-      </Link>
+      <TesteoForm ejercicios={ejercicios} />
     </main>
   );
 }
