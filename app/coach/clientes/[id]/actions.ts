@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { armarPlan } from '@/engine/plan';
+import { distribucionConcurrente, sesionesRunning } from '@/engine/running';
 import type { Nivel, Sexo } from '@/engine/types';
 
 export async function guardarRevision(formData: FormData): Promise<void> {
@@ -34,21 +35,24 @@ export async function generarPlan(formData: FormData): Promise<void> {
 
   const { data: det } = await supabase
     .from('client_details')
-    .select('sexo, nivel')
+    .select('sexo, nivel, objetivo, dias_disponibles')
     .eq('id', clientId)
     .maybeSingle();
   if (!det?.sexo || !det?.nivel) return;
 
-  // Cargas iniciales (de los 6 básicos del testeo).
+  // Testeo: cargas iniciales + distancia del Cooper (para las zonas de running).
   const cargas: Record<string, number | null> = {};
+  let cooperKm = 2.5; // fallback si no hay dato
   const { data: assess } = await supabase
     .from('assessments')
-    .select('id')
+    .select('id, test_resistencia')
     .eq('client_id', clientId)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (assess) {
+    const tr = (assess.test_resistencia ?? {}) as { distancia_km?: number };
+    if (tr.distancia_km) cooperKm = tr.distancia_km;
     const { data: st } = await supabase
       .from('strength_tests')
       .select('peso, exercises(nombre)')
@@ -63,7 +67,31 @@ export async function generarPlan(formData: FormData): Promise<void> {
   const { data: exs } = await supabase.from('exercises').select('id, nombre').is('coach_id', null);
   const idPorNombre = new Map((exs ?? []).map((e) => [e.nombre as string, e.id as string]));
 
-  const plan = armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas);
+  // Distribución concurrente (fuerza + running) según objetivo y días.
+  const dias = det.dias_disponibles ?? 4;
+  const dist = distribucionConcurrente(det.objetivo ?? '', dias);
+
+  const planGen = armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas);
+  const diasFuerza = planGen.dias.slice(0, dist.fuerza);
+  const runs = sesionesRunning(dist.running, cooperKm);
+
+  // Intercalar fuerza y running: F, R, F, R...
+  type Item =
+    | { kind: 'f'; dia: (typeof diasFuerza)[number] }
+    | { kind: 'r'; run: (typeof runs)[number] };
+  const orden: Item[] = [];
+  let fi = 0;
+  let ri = 0;
+  while (fi < diasFuerza.length || ri < runs.length) {
+    if (fi < diasFuerza.length) {
+      orden.push({ kind: 'f', dia: diasFuerza[fi]! });
+      fi++;
+    }
+    if (ri < runs.length) {
+      orden.push({ kind: 'r', run: runs[ri]! });
+      ri++;
+    }
+  }
 
   // Borrar borradores previos para no duplicar.
   await supabase.from('plans').delete().eq('client_id', clientId).eq('estado', 'borrador');
@@ -72,7 +100,7 @@ export async function generarPlan(formData: FormData): Promise<void> {
     .from('plans')
     .insert({
       client_id: clientId,
-      split: det.sexo === 'hombre' ? 'Push/Pull/Leg/Full Body' : '5 días',
+      split: `${dist.fuerza} fuerza + ${dist.running} running`,
       bloque: 1,
       semana: 1,
       estado: 'borrador',
@@ -81,11 +109,24 @@ export async function generarPlan(formData: FormData): Promise<void> {
     .single();
   if (!planRow) return;
 
-  for (let i = 0; i < plan.dias.length; i++) {
-    const dia = plan.dias[i]!;
+  for (let i = 0; i < orden.length; i++) {
+    const item = orden[i]!;
+
+    if (item.kind === 'r') {
+      await supabase.from('workout_days').insert({
+        plan_id: planRow.id,
+        nombre: item.run.titulo,
+        orden: i,
+        tipo: 'running',
+        running: item.run,
+      });
+      continue;
+    }
+
+    const dia = item.dia;
     const { data: wd } = await supabase
       .from('workout_days')
-      .insert({ plan_id: planRow.id, nombre: dia.nombre, orden: i })
+      .insert({ plan_id: planRow.id, nombre: dia.nombre, orden: i, tipo: 'fuerza' })
       .select('id')
       .single();
     if (!wd) continue;

@@ -35,16 +35,16 @@ export default async function ClienteHome({
   // ¿Hay plan activo?
   const { data: plan } = await supabase
     .from('plans')
-    .select('id, workout_days(id, nombre, orden)')
+    .select('id, workout_days(id, nombre, orden, tipo)')
     .eq('client_id', user.id)
     .eq('estado', 'activo')
     .limit(1)
     .maybeSingle();
 
   const dias = plan
-    ? [...((plan.workout_days ?? []) as { id: string; nombre: string; orden: number }[])].sort(
-        (a, b) => a.orden - b.orden,
-      )
+    ? [
+        ...((plan.workout_days ?? []) as { id: string; nombre: string; orden: number; tipo: string }[]),
+      ].sort((a, b) => a.orden - b.orden)
     : [];
 
   return (
@@ -78,7 +78,9 @@ export default async function ClienteHome({
                 href={`/cliente/dia/${d.id}`}
                 className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-marca-acento"
               >
-                <p className="text-xs text-slate-400">Día {i + 1}</p>
+                <p className="text-xs text-slate-400">
+                  Día {i + 1} · {d.tipo === 'running' ? '🏃 Running' : '💪 Fuerza'}
+                </p>
                 <p className="text-lg font-semibold text-slate-900">{d.nombre}</p>
               </Link>
             ))}

@@ -32,6 +32,8 @@ interface DiaPlan {
   id: string;
   nombre: string;
   orden: number;
+  tipo: string;
+  running: { titulo?: string; zona?: string; duracionMin?: number } | null;
   day_exercises: {
     orden: number;
     series_objetivo: number;
@@ -57,10 +59,18 @@ function PlanView({ dias }: { dias: DiaPlan[] }) {
   const ordenados = [...dias].sort((a, b) => a.orden - b.orden);
   return (
     <div className="mt-3 space-y-4">
-      {ordenados.map((d) => (
-        <div key={d.id} className="rounded-lg border border-slate-200 p-3">
-          <p className="font-medium text-slate-900">{d.nombre}</p>
-          <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
+      {ordenados.map((d) =>
+        d.tipo === 'running' ? (
+          <div key={d.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <p className="font-medium text-slate-900">🏃 {d.running?.titulo ?? d.nombre}</p>
+            <p className="text-sm text-slate-600">
+              {d.running?.zona ?? ''} · ~{d.running?.duracionMin ?? '—'} min
+            </p>
+          </div>
+        ) : (
+          <div key={d.id} className="rounded-lg border border-slate-200 p-3">
+            <p className="font-medium text-slate-900">💪 {d.nombre}</p>
+            <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
             {[...d.day_exercises]
               .sort((a, b) => a.orden - b.orden)
               .map((e, i) => (

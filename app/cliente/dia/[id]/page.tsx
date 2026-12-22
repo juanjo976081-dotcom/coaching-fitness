@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import DiaEntreno, { type EjercicioDia } from './DiaEntreno';
+import DiaRunning, { type SesionRunning } from './DiaRunning';
 
 interface Fila {
   id: string;
@@ -29,12 +30,21 @@ export default async function DiaPage({ params }: { params: Promise<{ id: string
   const { data: dia } = await supabase
     .from('workout_days')
     .select(
-      'id, nombre, day_exercises(id, orden, series_objetivo, rep_min, rep_max, rir_objetivo, carga_actual, bloque, agrupacion, descanso_seg, metodo, exercises(nombre, video_url, cues))',
+      'id, nombre, tipo, running, day_exercises(id, orden, series_objetivo, rep_min, rep_max, rir_objetivo, carga_actual, bloque, agrupacion, descanso_seg, metodo, exercises(nombre, video_url, cues))',
     )
     .eq('id', id)
     .maybeSingle();
 
   if (!dia) redirect('/cliente');
+
+  // Día de running: vista por fases (sin registro de series).
+  if (dia.tipo === 'running' && dia.running) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-8">
+        <DiaRunning sesion={dia.running as unknown as SesionRunning} />
+      </main>
+    );
+  }
 
   const filas = [...((dia.day_exercises ?? []) as unknown as Fila[])].sort((a, b) => a.orden - b.orden);
 
