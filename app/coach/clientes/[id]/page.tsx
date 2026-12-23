@@ -191,6 +191,30 @@ export default async function ClienteDetalle({
     .gte('fecha', hace7);
   const asistenciaSemana = (asisRows ?? []).length;
 
+  // Fotos de progreso más recientes (URLs firmadas, bucket privado).
+  const { data: fotoRow } = await supabase
+    .from('fotos_progreso')
+    .select('mes, frente_path, lado_path, espalda_path')
+    .eq('client_id', id)
+    .order('mes', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const fotos: { label: string; url: string }[] = [];
+  let fotosMes: string | null = null;
+  if (fotoRow) {
+    fotosMes = fotoRow.mes as string;
+    const items: [string, string | null][] = [
+      ['Frente', fotoRow.frente_path as string | null],
+      ['Lado', fotoRow.lado_path as string | null],
+      ['Espalda', fotoRow.espalda_path as string | null],
+    ];
+    for (const [label, path] of items) {
+      if (!path) continue;
+      const { data: signed } = await supabase.storage.from('progreso').createSignedUrl(path, 3600);
+      if (signed?.signedUrl) fotos.push({ label, url: signed.signedUrl });
+    }
+  }
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <Link href="/coach/clientes" className="text-sm text-marca-acento">
@@ -219,6 +243,23 @@ export default async function ClienteDetalle({
         </div>
         {detalle.lesiones && <p className="mt-2">⚠️ Lesiones: {detalle.lesiones}</p>}
       </section>
+
+      {fotos.length > 0 && (
+        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="mb-2 font-semibold text-slate-900">
+            Fotos de progreso{fotosMes ? ` · ${fotosMes}` : ''}
+          </h2>
+          <div className="grid grid-cols-3 gap-2">
+            {fotos.map((f) => (
+              <a key={f.label} href={f.url} target="_blank" rel="noreferrer" className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt={f.label} className="aspect-[3/4] w-full rounded-lg object-cover" />
+                <p className="mt-1 text-center text-xs text-slate-500">{f.label}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {!assessment ? (
         <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">

@@ -134,6 +134,14 @@ export default function OnboardingPage() {
           />
         </div>
 
+        <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+          <input type="checkbox" name="acepto_imagen" className="mt-0.5" required />
+          <span>
+            Acepto los <b>Términos y Condiciones</b>. Autorizo a <b>PRJCT180</b> a usar mis fotos de
+            progreso como contenido digital y testimonios para mostrar cambios físicos.
+          </span>
+        </label>
+
         {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
 
         <button

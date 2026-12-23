@@ -68,6 +68,19 @@ export default async function ClienteHome({
     racha = calcularRacha(registros);
   }
 
+  // ¿Ya subió las fotos de este mes?
+  let fotosMes = false;
+  if (plan) {
+    const mesActual = new Date().toISOString().slice(0, 7);
+    const { data: f } = await supabase
+      .from('fotos_progreso')
+      .select('id')
+      .eq('client_id', user.id)
+      .eq('mes', mesActual)
+      .maybeSingle();
+    fotosMes = !!f;
+  }
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
@@ -94,6 +107,22 @@ export default async function ClienteHome({
           className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-marca-acento transition hover:border-marca-acento"
         >
           <span>📈 Ver mi progreso</span>
+          <span>→</span>
+        </Link>
+      )}
+
+      {plan && (
+        <Link
+          href="/cliente/fotos"
+          className={`mt-3 flex items-center justify-between rounded-xl border p-3 text-sm font-medium transition ${
+            fotosMes
+              ? 'border-slate-200 bg-white text-marca-acento hover:border-marca-acento'
+              : 'border-orange-300 bg-orange-50 text-orange-700 hover:border-orange-400'
+          }`}
+        >
+          <span>
+            {fotosMes ? '📸 Fotos del mes subidas ✅' : '📸 Es momento de tus fotos del mes'}
+          </span>
           <span>→</span>
         </Link>
       )}

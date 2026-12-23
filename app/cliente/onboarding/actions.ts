@@ -26,9 +26,13 @@ export async function guardarOnboarding(
   const lesiones = String(formData.get('lesiones') ?? '').trim();
   const carreraDistancia = String(formData.get('carrera_distancia') ?? '').trim();
   const carreraFecha = String(formData.get('carrera_fecha') ?? '').trim();
+  const aceptoImagen = formData.get('acepto_imagen') === 'on';
 
   if (!sexo || !fechaNacimiento || !objetivo || !dias || !equipamiento) {
     return { error: 'Completá todos los campos obligatorios.' };
+  }
+  if (!aceptoImagen) {
+    return { error: 'Tenés que aceptar los términos y el uso de imagen para continuar.' };
   }
   if (objetivo === 'Correr una carrera' && !carreraFecha) {
     return { error: 'Poné la fecha de tu carrera.' };
@@ -48,6 +52,8 @@ export async function guardarOnboarding(
     lesiones: lesiones.length > 0 ? lesiones : null,
     carrera_distancia: objetivo === 'Correr una carrera' && carreraDistancia ? carreraDistancia : null,
     carrera_fecha: objetivo === 'Correr una carrera' && carreraFecha ? carreraFecha : null,
+    acepto_imagen: true,
+    fecha_acepto: new Date().toISOString().slice(0, 10),
   });
   if (error) return { error: error.message };
 
