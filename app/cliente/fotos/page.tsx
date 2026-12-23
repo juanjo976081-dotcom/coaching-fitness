@@ -92,7 +92,7 @@ export default function FotosPage() {
       </Link>
       <h1 className="mt-1 text-2xl font-bold text-slate-900">Fotos del mes 📸</h1>
 
-      <div className="mt-3 rounded-xl border border-marca-acento/30 bg-blue-50 p-4 text-sm text-slate-700">
+      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
         <p className="font-medium text-slate-900">Cómo tomarlas (importante para comparar bien):</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Cuerpo completo, en <b>ropa interior o vestido de baño</b> (que se vea lo mejor posible el físico).</li>

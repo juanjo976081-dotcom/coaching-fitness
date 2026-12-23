@@ -114,10 +114,10 @@ export default async function ClienteHome({
       {plan && (
         <Link
           href="/cliente/fotos"
-          className={`mt-3 flex items-center justify-between rounded-xl border p-3 text-sm font-medium transition ${
+          className={`mt-3 flex items-center justify-between rounded-xl p-3 text-sm font-medium transition ${
             fotosMes
-              ? 'border-slate-200 bg-white text-marca-acento hover:border-marca-acento'
-              : 'border-orange-300 bg-orange-50 text-orange-700 hover:border-orange-400'
+              ? 'border border-slate-200 bg-white text-slate-900 hover:border-slate-900'
+              : 'bg-marca-acento text-white hover:opacity-90'
           }`}
         >
           <span>
@@ -136,10 +136,10 @@ export default async function ClienteHome({
 
           {/* Racha + check diario de asistencia */}
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex items-center gap-3 rounded-lg bg-orange-50 p-3">
+            <div className="mb-3 flex items-center gap-3 rounded-lg bg-slate-100 p-3">
               <span className="text-3xl">🔥</span>
               <div>
-                <p className="text-2xl font-bold leading-none text-orange-600">{racha}</p>
+                <p className="text-2xl font-bold leading-none text-slate-900">{racha}</p>
                 <p className="text-xs text-slate-600">
                   {racha === 0
                     ? '¡Empezá tu racha hoy!'

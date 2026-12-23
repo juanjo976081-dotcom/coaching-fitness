@@ -31,7 +31,7 @@ export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza
   return (
     <form action={action} className="mt-6 space-y-8">
       {/* EXPLICACIÓN RIR (al inicio) */}
-      <section className="rounded-xl border border-marca-acento/30 bg-blue-50 p-4">
+      <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
         <h2 className="font-semibold text-slate-900">Antes de empezar: ¿qué es el RIR?</h2>
         <p className="mt-1 text-sm text-slate-700">
           RIR = <b>Repeticiones En Reserva</b>: cuántas repeticiones <b>más</b> podrías hacer, con buena

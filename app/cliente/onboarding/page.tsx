@@ -66,7 +66,7 @@ export default function OnboardingPage() {
         </div>
 
         {objetivo === 'Correr una carrera' && (
-          <div className="rounded-xl border border-marca-acento/30 bg-blue-50 p-3">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="text-sm font-medium text-slate-700">Tu carrera</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <div>

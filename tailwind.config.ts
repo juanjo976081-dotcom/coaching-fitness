@@ -9,8 +9,8 @@ export default {
     extend: {
       colors: {
         marca: {
-          DEFAULT: '#0f172a', // base oscura
-          acento: '#2563eb', // azul
+          DEFAULT: '#000000', // negro PRJCT180
+          acento: '#0a0a0a', // casi negro (minimalista, monocromo)
         },
       },
     },

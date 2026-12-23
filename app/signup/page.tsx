@@ -9,8 +9,9 @@ export default function SignupPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">
-      <h1 className="text-2xl font-bold text-slate-900">Creá tu cuenta</h1>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="text-lg font-extrabold tracking-tight text-slate-900">PRJCT180<span className="text-slate-900">.</span></p>
+      <h1 className="mt-4 text-2xl font-bold text-slate-900">Creá tu cuenta</h1>
+      <p className="mt-1 text-sm text-slate-400">
         Bienvenido/a 👋 En unos minutos armamos tu plan a tu medida.
       </p>
 

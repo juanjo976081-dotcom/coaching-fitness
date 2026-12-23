@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   title: 'PRJCT180',
   description: 'Tu entrenamiento a medida.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
-  appleWebApp: { capable: true, title: 'PRJCT180', statusBarStyle: 'default' },
+  icons: { icon: '/logo.jpg', apple: '/logo.jpg' },
+  appleWebApp: { capable: true, title: 'PRJCT180', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
