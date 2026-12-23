@@ -8,7 +8,9 @@ import { distribucionConcurrente, sesionesRunning, type SesionRunning } from '@/
 import { semanasHasta, planSemanaCarrera, type DistanciaCarrera } from '@/engine/plan-carrera';
 import { adaptarEjercicio, type EjLib } from '@/engine/equipamiento';
 import { armarFuerzaRunner } from '@/engine/fuerza-runner';
+import { evaluarAvance } from '@/engine/avance';
 import type { Nivel, Sexo } from '@/engine/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export async function guardarRevision(formData: FormData): Promise<void> {
   const clientId = String(formData.get('client_id') ?? '');
@@ -30,18 +32,21 @@ export async function guardarRevision(formData: FormData): Promise<void> {
   redirect(`/coach/clientes/${clientId}`);
 }
 
-// Genera el plan de gym (borrador) a partir del nivel y las cargas del testeo.
-export async function generarPlan(formData: FormData): Promise<void> {
-  const clientId = String(formData.get('client_id') ?? '');
-  if (!clientId) return;
-  const supabase = await createClient();
-
+// Construye y persiste un plan (borrador) para una semana dada. Reutilizado por
+// "Generar plan" (semana 1) y "Avanzar semana" (semana N+1, con cargas heredadas).
+async function generarPlanInterno(
+  supabase: SupabaseClient,
+  clientId: string,
+  semana: number,
+  totalForzado: number | undefined,
+  cargasOverride: Record<string, number | null> | undefined,
+): Promise<boolean> {
   const { data: det } = await supabase
     .from('client_details')
     .select('sexo, nivel, objetivo, dias_disponibles, equipamiento, carrera_distancia, carrera_fecha')
     .eq('id', clientId)
     .maybeSingle();
-  if (!det?.sexo || !det?.nivel) return;
+  if (!det?.sexo || !det?.nivel) return false;
   const equipo = (det.equipamiento as string | null) ?? 'Gimnasio completo';
 
   // Testeo: cargas iniciales + distancia del Cooper (para las zonas de running).
@@ -67,6 +72,11 @@ export async function generarPlan(formData: FormData): Promise<void> {
     }
   }
 
+  // Cargas heredadas de la semana anterior (para no perder el progreso al avanzar).
+  if (cargasOverride) {
+    for (const [k, v] of Object.entries(cargasOverride)) cargas[k] = v;
+  }
+
   // Librería completa (para adaptar al equipo del cliente).
   const { data: exs } = await supabase
     .from('exercises')
@@ -83,30 +93,32 @@ export async function generarPlan(formData: FormData): Promise<void> {
   let runs: SesionRunning[];
   let fuerzaCount: number;
   let splitLabel: string;
+  let semanasTotal: number | null = null;
 
   if (esRunningObj) {
     fuerzaCount = 2; // fuerza complementaria para corredores
     if (esCarrera && det.carrera_fecha) {
-      const total = semanasHasta(det.carrera_fecha as string);
+      const total = totalForzado ?? semanasHasta(det.carrera_fecha as string);
+      semanasTotal = total;
       const dist = (det.carrera_distancia as DistanciaCarrera | null) ?? '10K';
-      const wk = planSemanaCarrera(1, total, dist, cooperKm);
+      const wk = planSemanaCarrera(semana, total, dist, cooperKm);
       runs = wk.sesiones;
-      splitLabel = `Carrera ${dist} · sem 1/${total} · ${wk.bloque}`;
+      splitLabel = `Carrera ${dist} · sem ${semana}/${total} · ${wk.bloque}`;
     } else {
       runs = sesionesRunning(3, cooperKm);
-      splitLabel = 'Mejorar running · 3 running + 2 fuerza';
+      splitLabel = `Mejorar running · sem ${semana}`;
     }
   } else {
     const dist = distribucionConcurrente(objetivo, dias);
     runs = sesionesRunning(dist.running, cooperKm);
     fuerzaCount = dist.fuerza;
-    splitLabel = `${dist.fuerza} fuerza + ${dist.running} running`;
+    splitLabel = `${dist.fuerza} fuerza + ${dist.running} running · sem ${semana}`;
   }
 
   // Fuerza: runners usan días específicos (bajo volumen); el resto, el split de gym.
   const diasFuerza = esRunningObj
     ? armarFuerzaRunner(det.nivel as Nivel, cargas)
-    : armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas).dias.slice(0, fuerzaCount);
+    : armarPlan(det.sexo as Sexo, det.nivel as Nivel, semana, cargas).dias.slice(0, fuerzaCount);
 
   // Intercalar fuerza y running: F, R, F, R...
   type Item =
@@ -135,12 +147,13 @@ export async function generarPlan(formData: FormData): Promise<void> {
       client_id: clientId,
       split: splitLabel,
       bloque: 1,
-      semana: 1,
+      semana,
+      semanas_total: semanasTotal,
       estado: 'borrador',
     })
     .select('id')
     .single();
-  if (!planRow) return;
+  if (!planRow) return false;
 
   for (let i = 0; i < orden.length; i++) {
     const item = orden[i]!;
@@ -194,8 +207,86 @@ export async function generarPlan(formData: FormData): Promise<void> {
     if (filas.length) await supabase.from('day_exercises').insert(filas);
   }
 
+  return true;
+}
+
+// "Generar plan" (semana 1, borrador).
+export async function generarPlan(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  if (!clientId) return;
+  const supabase = await createClient();
+  await generarPlanInterno(supabase, clientId, 1, undefined, undefined);
   revalidatePath(`/coach/clientes/${clientId}`);
   redirect(`/coach/clientes/${clientId}`);
+}
+
+// "Avanzar semana": si la asistencia alcanza, crea la semana siguiente (borrador,
+// con las cargas heredadas); si no, mantiene la semana. No avanza a ciegas.
+export async function avanzarSemana(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  if (!clientId) return;
+  const supabase = await createClient();
+
+  const { data: plan } = await supabase
+    .from('plans')
+    .select('id, semana, semanas_total, workout_days(id)')
+    .eq('client_id', clientId)
+    .eq('estado', 'activo')
+    .limit(1)
+    .maybeSingle();
+  if (!plan) redirect(`/coach/clientes/${clientId}?avance=sinplan`);
+
+  const dias = (plan.workout_days ?? []) as { id: string }[];
+  const objetivoDias = dias.length;
+
+  // Asistencia de los últimos 7 días.
+  const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const { data: asis } = await supabase
+    .from('asistencias')
+    .select('fecha')
+    .eq('client_id', clientId)
+    .eq('asistio', true)
+    .gte('fecha', hace7);
+  const entrenados = (asis ?? []).length;
+
+  const res = evaluarAvance(
+    plan.semana as number,
+    (plan.semanas_total as number | null) ?? null,
+    entrenados,
+    objetivoDias,
+  );
+  if (res !== 'avanzar') {
+    revalidatePath(`/coach/clientes/${clientId}`);
+    redirect(`/coach/clientes/${clientId}?avance=${res}`);
+  }
+
+  // Heredar cargas actuales del plan vigente (para no perder progreso).
+  const cargasOverride: Record<string, number | null> = {};
+  if (dias.length) {
+    const { data: de } = await supabase
+      .from('day_exercises')
+      .select('carga_actual, exercises(nombre)')
+      .in(
+        'workout_day_id',
+        dias.map((d) => d.id),
+      );
+    for (const r of de ?? []) {
+      const n = (r as unknown as { exercises: { nombre: string } | null }).exercises?.nombre;
+      const c = (r as { carga_actual: number | null }).carga_actual;
+      if (n && c != null) cargasOverride[n] = c;
+    }
+  }
+
+  const ok = await generarPlanInterno(
+    supabase,
+    clientId,
+    (plan.semana as number) + 1,
+    (plan.semanas_total as number | null) ?? undefined,
+    cargasOverride,
+  );
+
+  revalidatePath(`/coach/clientes/${clientId}`);
+  redirect(`/coach/clientes/${clientId}?avance=${ok ? 'ok' : 'error'}`);
 }
 
 // Aprueba una propuesta de progresión: aplica la carga al ejercicio del plan.

@@ -8,6 +8,7 @@ import {
   activarPlan,
   aprobarPropuesta,
   rechazarPropuesta,
+  avanzarSemana,
 } from './actions';
 
 interface Propuesta {
@@ -101,8 +102,22 @@ function edadDe(fecha: string | null): number | null {
   return e;
 }
 
-export default async function ClienteDetalle({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClienteDetalle({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ avance?: string }>;
+}) {
   const { id } = await params;
+  const { avance } = await searchParams;
+  const AVANCE_MSG: Record<string, string> = {
+    ok: '✅ Semana siguiente generada (borrador). Revisá y activá el plan.',
+    mantener: '⏸️ Adherencia baja esta semana: el plan NO avanzó. Se mantiene la semana actual.',
+    finalizado: '🏁 El plan llegó a su última semana (carrera).',
+    sinplan: 'No hay un plan activo para avanzar.',
+    error: 'No se pudo generar la semana siguiente.',
+  };
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
   if (perfil?.rol !== 'coach') redirect('/cliente');
@@ -185,6 +200,12 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
       <p className="text-sm text-slate-500">
         {detalle.objetivo} · {detalle.dias_disponibles} días/sem · {detalle.equipamiento}
       </p>
+
+      {avance && AVANCE_MSG[avance] && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          {AVANCE_MSG[avance]}
+        </div>
+      )}
 
       {/* Datos del cuestionario */}
       <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
@@ -397,6 +418,14 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
                     Regenerar
                   </button>
                 </form>
+                {plan.estado === 'activo' && (
+                  <form action={avanzarSemana}>
+                    <input type="hidden" name="client_id" value={id} />
+                    <button className="rounded-lg border border-marca-acento px-4 py-2 text-sm font-medium text-marca-acento">
+                      Avanzar semana →
+                    </button>
+                  </form>
+                )}
               </div>
             </>
           )}
