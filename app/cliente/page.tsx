@@ -85,21 +85,21 @@ export default async function ClienteHome({
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-extrabold tracking-tight text-slate-900">
-            PRJCT180<span className="text-slate-900">.</span>
+          <p className="text-xs font-extrabold tracking-tight text-neutral-100">
+            PRJCT180<span className="text-neutral-100">.</span>
           </p>
-          <p className="mt-2 text-sm text-slate-500">Mi entrenamiento</p>
-          <h1 className="text-2xl font-bold text-slate-900">Hola, {perfil?.nombre ?? 'crack'} 💪</h1>
+          <p className="mt-2 text-sm text-neutral-400">Mi entrenamiento</p>
+          <h1 className="text-2xl font-bold text-neutral-100">Hola, {perfil?.nombre ?? 'crack'} 💪</h1>
         </div>
         <form action={signOut}>
-          <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600">
+          <button className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300">
             Salir
           </button>
         </form>
       </header>
 
       {sesionOk === 'ok' && (
-        <div className="mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+        <div className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4 text-sm text-green-400">
           ✅ ¡Sesión registrada! Tu coach va a revisar tu progreso y ajustar las cargas.
         </div>
       )}
@@ -107,7 +107,7 @@ export default async function ClienteHome({
       {plan && (
         <Link
           href="/cliente/progreso"
-          className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-marca-acento transition hover:border-marca-acento"
+          className="mt-4 flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-3 text-sm font-medium text-white transition hover:border-white"
         >
           <span>📈 Ver mi progreso</span>
           <span>→</span>
@@ -119,8 +119,8 @@ export default async function ClienteHome({
           href="/cliente/fotos"
           className={`mt-3 flex items-center justify-between rounded-xl p-3 text-sm font-medium transition ${
             fotosMes
-              ? 'border border-slate-200 bg-white text-slate-900 hover:border-slate-900'
-              : 'bg-marca-acento text-white hover:opacity-90'
+              ? 'border border-neutral-800 bg-neutral-900 text-neutral-100 hover:border-white'
+              : 'bg-marca-acento text-black hover:opacity-90'
           }`}
         >
           <span>
@@ -132,18 +132,18 @@ export default async function ClienteHome({
 
       {plan ? (
         <section className="mt-8">
-          <h2 className="font-semibold text-slate-900">Tu plan</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="font-semibold text-neutral-100">Tu plan</h2>
+          <p className="text-sm text-neutral-400">
             {plan.split ? `${plan.split} · ` : ''}Elegí el día que te toca entrenar.
           </p>
 
           {/* Racha + check diario de asistencia */}
-          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex items-center gap-3 rounded-lg bg-slate-100 p-3">
+          <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+            <div className="mb-3 flex items-center gap-3 rounded-lg bg-neutral-800 p-3">
               <span className="text-3xl">🔥</span>
               <div>
-                <p className="text-2xl font-bold leading-none text-slate-900">{racha}</p>
-                <p className="text-xs text-slate-600">
+                <p className="text-2xl font-bold leading-none text-neutral-100">{racha}</p>
+                <p className="text-xs text-neutral-300">
                   {racha === 0
                     ? '¡Empezá tu racha hoy!'
                     : racha === 1
@@ -154,24 +154,24 @@ export default async function ClienteHome({
             </div>
             {asisHoy === null ? (
               <>
-                <p className="font-medium text-slate-900">¿Entrenaste hoy?</p>
+                <p className="font-medium text-neutral-100">¿Entrenaste hoy?</p>
                 <div className="mt-2 flex gap-2">
                   <form action={registrarAsistencia}>
                     <input type="hidden" name="asistio" value="si" />
-                    <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-white">
+                    <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-black">
                       Sí, entrené 💪
                     </button>
                   </form>
                   <form action={registrarAsistencia}>
                     <input type="hidden" name="asistio" value="no" />
-                    <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">
+                    <button className="rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-300">
                       Hoy no
                     </button>
                   </form>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-neutral-200">
                 {asisHoy ? 'Hoy: entrenaste ✅' : 'Hoy: día sin entrenar 😴'} · Esta semana:{' '}
                 <b>{entrenadosSemana}</b> día(s) entrenado(s).
               </p>
@@ -182,29 +182,29 @@ export default async function ClienteHome({
               <Link
                 key={d.id}
                 href={`/cliente/dia/${d.id}`}
-                className="rounded-xl border border-slate-200 bg-white p-4 transition hover:border-marca-acento"
+                className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 transition hover:border-white"
               >
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-neutral-500">
                   Día {i + 1} · {d.tipo === 'running' ? '🏃 Running' : '💪 Fuerza'}
                 </p>
-                <p className="text-lg font-semibold text-slate-900">{d.nombre}</p>
+                <p className="text-lg font-semibold text-neutral-100">{d.nombre}</p>
               </Link>
             ))}
           </div>
         </section>
       ) : (
-        <section className="mt-8 rounded-xl border border-slate-200 bg-white p-5">
+        <section className="mt-8 rounded-xl border border-neutral-800 bg-neutral-900 p-5">
           {assessment.estado === 'revisado' ? (
             <>
-              <h2 className="font-semibold text-slate-900">Tu coach está armando tu plan</h2>
-              <p className="mt-2 text-sm text-slate-600">
+              <h2 className="font-semibold text-neutral-100">Tu coach está armando tu plan</h2>
+              <p className="mt-2 text-sm text-neutral-300">
                 Ya tenés nivel asignado. En cuanto tu plan esté activo, vas a ver tu entreno acá.
               </p>
             </>
           ) : (
             <>
-              <h2 className="font-semibold text-slate-900">✅ Testeo enviado</h2>
-              <p className="mt-2 text-sm text-slate-600">
+              <h2 className="font-semibold text-neutral-100">✅ Testeo enviado</h2>
+              <p className="mt-2 text-sm text-neutral-300">
                 Tu coach está revisando tu testeo para definir tu nivel y tus cargas.
               </p>
             </>

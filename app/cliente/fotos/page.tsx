@@ -72,7 +72,7 @@ export default function FotosPage() {
 
   const campo = (t: (typeof tipos)[number], titulo: string) => (
     <div>
-      <label className="block text-sm font-medium text-slate-700 capitalize" htmlFor={t}>
+      <label className="block text-sm font-medium text-neutral-200 capitalize" htmlFor={t}>
         {titulo}
       </label>
       <input
@@ -80,20 +80,20 @@ export default function FotosPage() {
         name={t}
         type="file"
         accept="image/*"
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        className="mt-1 w-full rounded-lg border border-neutral-700 px-3 py-2 text-sm"
       />
     </div>
   );
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <Link href="/cliente" className="text-sm text-marca-acento">
+      <Link href="/cliente" className="text-sm text-white">
         ← Mi plan
       </Link>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">Fotos del mes 📸</h1>
+      <h1 className="mt-1 text-2xl font-bold text-neutral-100">Fotos del mes 📸</h1>
 
-      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-        <p className="font-medium text-slate-900">Cómo tomarlas (importante para comparar bien):</p>
+      <div className="mt-3 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-200">
+        <p className="font-medium text-neutral-100">Cómo tomarlas (importante para comparar bien):</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Cuerpo completo, en <b>ropa interior o vestido de baño</b> (que se vea lo mejor posible el físico).</li>
           <li>Tres tomas: <b>de frente, de lado y de espalda</b>.</li>
@@ -107,12 +107,12 @@ export default function FotosPage() {
         {campo('lado', 'Foto de lado')}
         {campo('espalda', 'Foto de espalda')}
 
-        {estado && estado !== 'ok' && <p className="text-sm text-red-600">{estado}</p>}
+        {estado && estado !== 'ok' && <p className="text-sm text-red-400">{estado}</p>}
 
         <button
           type="submit"
           disabled={cargando}
-          className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-white disabled:opacity-60"
+          className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-black disabled:opacity-60"
         >
           {cargando ? 'Subiendo…' : 'Guardar mis fotos'}
         </button>

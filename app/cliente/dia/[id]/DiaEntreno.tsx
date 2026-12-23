@@ -28,7 +28,7 @@ function descansoTxt(seg: number | null): string {
 }
 
 const inp =
-  'w-full rounded-lg border border-slate-300 px-2 py-1.5 text-base outline-none focus:border-marca-acento';
+  'w-full rounded-lg border border-neutral-700 px-2 py-1.5 text-base outline-none focus:border-white';
 
 export default function DiaEntreno({
   diaNombre,
@@ -45,11 +45,11 @@ export default function DiaEntreno({
     <form action={action}>
       <input type="hidden" name="workout_day_id" value={workoutDayId} />
 
-      <Link href="/cliente" className="text-sm text-marca-acento">
+      <Link href="/cliente" className="text-sm text-white">
         ← Mi plan
       </Link>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">{diaNombre}</h1>
-      <p className="text-sm text-slate-500">
+      <h1 className="mt-1 text-2xl font-bold text-neutral-100">{diaNombre}</h1>
+      <p className="text-sm text-neutral-400">
         Registrá cada serie: peso, reps y RIR. Al enviar, tu coach recibe la propuesta de ajuste.
       </p>
 
@@ -57,17 +57,17 @@ export default function DiaEntreno({
         {ejercicios.map((e) => {
           const embed = e.videoUrl ? urlEmbed(e.videoUrl) : null;
           return (
-            <div key={e.dayExerciseId} className="rounded-xl border border-slate-200 bg-white p-4">
+            <div key={e.dayExerciseId} className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-500">
+                <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-xs font-bold text-neutral-400">
                   {e.bloque}
                 </span>
-                <h2 className="font-semibold text-slate-900">{e.nombre}</h2>
+                <h2 className="font-semibold text-neutral-100">{e.nombre}</h2>
               </div>
-              <p className="mt-1 text-sm font-medium text-marca-acento">
+              <p className="mt-1 text-sm font-medium text-white">
                 {e.seriesObjetivo} series × {e.repMin}-{e.repMax} reps · RIR {e.rirObjetivo}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-neutral-400">
                 {e.agrupacion === 'biserie' ? '🔗 Bi-serie' : 'Serie sola'}
                 {e.descansoSeg ? ` · descanso ${descansoTxt(e.descansoSeg)}` : ''}
                 {e.metodo ? ` · ${e.metodo}` : ''}
@@ -84,13 +84,13 @@ export default function DiaEntreno({
                   />
                 </div>
               ) : e.videoUrl ? (
-                <a href={e.videoUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-marca-acento underline">
+                <a href={e.videoUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-white underline">
                   Ver video ↗
                 </a>
               ) : null}
 
               {e.cues && e.cues.length > 0 && (
-                <ul className="mt-3 list-disc space-y-0.5 pl-4 text-xs text-slate-500">
+                <ul className="mt-3 list-disc space-y-0.5 pl-4 text-xs text-neutral-400">
                   {e.cues.map((c, j) => (
                     <li key={j}>{c}</li>
                   ))}
@@ -99,7 +99,7 @@ export default function DiaEntreno({
 
               {/* Registro de series */}
               <div className="mt-4 space-y-2">
-                <div className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 text-xs font-medium uppercase text-slate-400">
+                <div className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 text-xs font-medium uppercase text-neutral-500">
                   <span>#</span>
                   <span>Peso</span>
                   <span>Reps</span>
@@ -107,7 +107,7 @@ export default function DiaEntreno({
                 </div>
                 {Array.from({ length: e.seriesObjetivo }).map((_, i) => (
                   <div key={i} className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2">
-                    <span className="text-sm text-slate-400">{i + 1}</span>
+                    <span className="text-sm text-neutral-500">{i + 1}</span>
                     <input
                       name={`peso_${e.dayExerciseId}_${i}`}
                       type="number"
@@ -127,12 +127,12 @@ export default function DiaEntreno({
         })}
       </div>
 
-      {state?.error && <p className="mt-4 text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p className="mt-4 text-sm text-red-400">{state.error}</p>}
 
       <button
         type="submit"
         disabled={pending}
-        className="sticky bottom-4 mt-6 w-full rounded-lg bg-marca-acento py-3 font-semibold text-white shadow-lg disabled:opacity-60"
+        className="sticky bottom-4 mt-6 w-full rounded-lg bg-marca-acento py-3 font-semibold text-black shadow-lg disabled:opacity-60"
       >
         {pending ? 'Enviando…' : 'Terminar y enviar sesión'}
       </button>

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 }
 
 html,
@@ -12,5 +12,17 @@ body {
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply bg-black text-neutral-100 antialiased;
+}
+
+/* Controles de formulario en tema oscuro */
+input,
+select,
+textarea {
+  @apply bg-neutral-900 text-neutral-100;
+}
+
+input::placeholder,
+textarea::placeholder {
+  @apply text-neutral-500;
 }

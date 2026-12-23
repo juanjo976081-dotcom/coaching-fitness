@@ -10,7 +10,7 @@ export default {
       colors: {
         marca: {
           DEFAULT: '#000000', // negro PRJCT180
-          acento: '#0a0a0a', // casi negro (minimalista, monocromo)
+          acento: '#ffffff', // blanco (botón primario sobre fondo negro)
         },
       },
     },

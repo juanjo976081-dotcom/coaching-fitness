@@ -62,21 +62,21 @@ function PlanView({ dias }: { dias: DiaPlan[] }) {
     <div className="mt-3 space-y-4">
       {ordenados.map((d) =>
         d.tipo === 'running' ? (
-          <div key={d.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="font-medium text-slate-900">🏃 {d.running?.titulo ?? d.nombre}</p>
-            <p className="text-sm text-slate-600">
+          <div key={d.id} className="rounded-lg border border-neutral-800 bg-neutral-900 p-3">
+            <p className="font-medium text-neutral-100">🏃 {d.running?.titulo ?? d.nombre}</p>
+            <p className="text-sm text-neutral-300">
               {d.running?.zona ?? ''} · ~{d.running?.duracionMin ?? '—'} min
             </p>
           </div>
         ) : (
-          <div key={d.id} className="rounded-lg border border-slate-200 p-3">
-            <p className="font-medium text-slate-900">💪 {d.nombre}</p>
-            <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
+          <div key={d.id} className="rounded-lg border border-neutral-800 p-3">
+            <p className="font-medium text-neutral-100">💪 {d.nombre}</p>
+            <ul className="mt-1 space-y-0.5 text-sm text-neutral-300">
             {[...d.day_exercises]
               .sort((a, b) => a.orden - b.orden)
               .map((e, i) => (
                 <li key={i}>
-                  <span className="font-medium text-slate-400">{e.bloque}</span>{' '}
+                  <span className="font-medium text-neutral-500">{e.bloque}</span>{' '}
                   {e.exercises?.nombre ?? '—'} — {e.series_objetivo}×{e.rep_min}-{e.rep_max} · RIR {e.rir_objetivo}
                   {e.carga_actual != null ? ` · ${e.carga_actual} kg` : ''}
                   {e.agrupacion === 'biserie' ? ' · bi-serie' : ''}
@@ -217,23 +217,23 @@ export default async function ClienteDetalle({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
-      <Link href="/coach/clientes" className="text-sm text-marca-acento">
+      <Link href="/coach/clientes" className="text-sm text-white">
         ← Clientes
       </Link>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">{nombre}</h1>
-      <p className="text-sm text-slate-500">
+      <h1 className="mt-1 text-2xl font-bold text-neutral-100">{nombre}</h1>
+      <p className="text-sm text-neutral-400">
         {detalle.objetivo} · {detalle.dias_disponibles} días/sem · {detalle.equipamiento}
       </p>
 
       {avance && AVANCE_MSG[avance] && (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+        <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900 p-3 text-sm text-neutral-200">
           {AVANCE_MSG[avance]}
         </div>
       )}
 
       {/* Datos del cuestionario */}
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-        <h2 className="mb-2 font-semibold text-slate-900">Perfil</h2>
+      <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
+        <h2 className="mb-2 font-semibold text-neutral-100">Perfil</h2>
         <div className="grid grid-cols-2 gap-1">
           <span>Sexo: {detalle.sexo ?? '—'}</span>
           <span>Edad: {edad ?? '—'}</span>
@@ -245,8 +245,8 @@ export default async function ClienteDetalle({
       </section>
 
       {fotos.length > 0 && (
-        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="mb-2 font-semibold text-slate-900">
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+          <h2 className="mb-2 font-semibold text-neutral-100">
             Fotos de progreso{fotosMes ? ` · ${fotosMes}` : ''}
           </h2>
           <div className="grid grid-cols-3 gap-2">
@@ -254,7 +254,7 @@ export default async function ClienteDetalle({
               <a key={f.label} href={f.url} target="_blank" rel="noreferrer" className="block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={f.url} alt={f.label} className="aspect-[3/4] w-full rounded-lg object-cover" />
-                <p className="mt-1 text-center text-xs text-slate-500">{f.label}</p>
+                <p className="mt-1 text-center text-xs text-neutral-400">{f.label}</p>
               </a>
             ))}
           </div>
@@ -262,14 +262,14 @@ export default async function ClienteDetalle({
       )}
 
       {!assessment ? (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-6 rounded-xl border border-dashed border-neutral-700 bg-neutral-900 p-6 text-center text-sm text-neutral-400">
           Este cliente todavía no hizo el testeo.
         </div>
       ) : (
         <>
           {/* Medidas */}
-          <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            <h2 className="mb-2 font-semibold text-slate-900">Medidas</h2>
+          <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
+            <h2 className="mb-2 font-semibold text-neutral-100">Medidas</h2>
             <div className="grid grid-cols-3 gap-1">
               <span>Peso: {med.peso ?? '—'} kg</span>
               <span>Estatura: {med.estatura ?? '—'} cm</span>
@@ -282,11 +282,11 @@ export default async function ClienteDetalle({
           </section>
 
           {/* Fuerza */}
-          <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="mb-2 font-semibold text-slate-900">Test de fuerza (cargas iniciales)</h2>
-            <table className="w-full text-sm text-slate-600">
+          <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+            <h2 className="mb-2 font-semibold text-neutral-100">Test de fuerza (cargas iniciales)</h2>
+            <table className="w-full text-sm text-neutral-300">
               <thead>
-                <tr className="text-left text-xs uppercase text-slate-400">
+                <tr className="text-left text-xs uppercase text-neutral-500">
                   <th className="py-1">Ejercicio</th>
                   <th className="py-1">Peso</th>
                   <th className="py-1">Reps</th>
@@ -307,8 +307,8 @@ export default async function ClienteDetalle({
           </section>
 
           {/* Cooper */}
-          <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            <h2 className="mb-2 font-semibold text-slate-900">Resistencia (Cooper 12 min)</h2>
+          <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
+            <h2 className="mb-2 font-semibold text-neutral-100">Resistencia (Cooper 12 min)</h2>
             <div className="grid grid-cols-3 gap-1">
               <span>Distancia: {res.distancia_km ?? '—'} km</span>
               <span>Ritmo: {res.ritmo_txt ?? '—'} /km</span>
@@ -317,15 +317,15 @@ export default async function ClienteDetalle({
           </section>
 
           {/* Revisión */}
-          <section className="mt-6 rounded-xl border border-marca-acento/40 bg-blue-50 p-4">
-            <h2 className="mb-2 font-semibold text-slate-900">
+          <section className="mt-6 rounded-xl border border-white/40 bg-neutral-800 p-4">
+            <h2 className="mb-2 font-semibold text-neutral-100">
               Revisión del coach {assessment.estado === 'revisado' && '✅'}
             </h2>
             <form action={guardarRevision} className="space-y-3">
               <input type="hidden" name="client_id" value={id} />
               <input type="hidden" name="assessment_id" value={assessment.id} />
               <div>
-                <label className="block text-sm font-medium text-slate-700" htmlFor="nivel">
+                <label className="block text-sm font-medium text-neutral-200" htmlFor="nivel">
                   Nivel asignado
                 </label>
                 <select
@@ -333,7 +333,7 @@ export default async function ClienteDetalle({
                   name="nivel"
                   required
                   defaultValue={(assessment.nivel_resultado as string | null) ?? 'principiante'}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-marca-acento"
+                  className="mt-1 w-full rounded-lg border border-neutral-700 px-3 py-2 text-base outline-none focus:border-white"
                 >
                   <option value="principiante">Principiante</option>
                   <option value="intermedio">Intermedio</option>
@@ -341,18 +341,18 @@ export default async function ClienteDetalle({
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700" htmlFor="notas">
-                  Notas <span className="text-slate-400">(opcional)</span>
+                <label className="block text-sm font-medium text-neutral-200" htmlFor="notas">
+                  Notas <span className="text-neutral-500">(opcional)</span>
                 </label>
                 <textarea
                   id="notas"
                   name="notas"
                   rows={2}
                   defaultValue={(assessment.notas_coach as string | null) ?? ''}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-marca-acento"
+                  className="mt-1 w-full rounded-lg border border-neutral-700 px-3 py-2 text-base outline-none focus:border-white"
                 />
               </div>
-              <button className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-white">
+              <button className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-black">
                 {assessment.estado === 'revisado' ? 'Actualizar revisión' : 'Guardar y marcar revisado'}
               </button>
             </form>
@@ -361,27 +361,27 @@ export default async function ClienteDetalle({
       )}
 
       {propuestas.length > 0 && (
-        <section className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <h2 className="font-semibold text-slate-900">
+        <section className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4">
+          <h2 className="font-semibold text-neutral-100">
             Propuestas de progresión ({propuestas.length})
           </h2>
-          <p className="text-sm text-slate-600">Revisá y aprobá o ajustá la carga de cada una.</p>
+          <p className="text-sm text-neutral-300">Revisá y aprobá o ajustá la carga de cada una.</p>
           <div className="mt-3 space-y-3">
             {propuestas.map((p) => (
-              <div key={p.id} className="rounded-lg border border-slate-200 bg-white p-3">
+              <div key={p.id} className="rounded-lg border border-neutral-800 bg-neutral-900 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-neutral-100">
                     {p.day_exercises?.exercises?.nombre ?? 'Ejercicio'}
                   </span>
                   <span className="text-sm">{TIPO_LABEL[p.tipo] ?? p.tipo}</span>
                 </div>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-neutral-300">
                   {p.carga_actual ?? '—'} kg → <b>{p.carga_propuesta ?? '—'} kg</b>
                   {p.rep_objetivo_nuevo ? ` · meta ${p.rep_objetivo_nuevo} reps` : ''}
                 </p>
-                {p.razon && <p className="mt-1 text-xs text-slate-500">{p.razon}</p>}
+                {p.razon && <p className="mt-1 text-xs text-neutral-400">{p.razon}</p>}
                 {p.frenos && p.frenos.length > 0 && (
-                  <p className="text-xs text-amber-700">Frenos: {p.frenos.join(', ')}</p>
+                  <p className="text-xs text-amber-400">Frenos: {p.frenos.join(', ')}</p>
                 )}
                 <div className="mt-2 flex flex-wrap items-end gap-2">
                   <form action={aprobarPropuesta} className="flex items-end gap-2">
@@ -389,23 +389,23 @@ export default async function ClienteDetalle({
                     <input type="hidden" name="proposal_id" value={p.id} />
                     <input type="hidden" name="day_exercise_id" value={p.day_exercises?.id ?? ''} />
                     <div>
-                      <label className="block text-xs text-slate-500">Carga final (kg)</label>
+                      <label className="block text-xs text-neutral-400">Carga final (kg)</label>
                       <input
                         name="carga_final"
                         type="number"
                         step="0.5"
                         defaultValue={p.carga_propuesta ?? ''}
-                        className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-sm outline-none focus:border-marca-acento"
+                        className="w-24 rounded-lg border border-neutral-700 px-2 py-1 text-sm outline-none focus:border-white"
                       />
                     </div>
-                    <button className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-white">
+                    <button className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-black">
                       Aprobar
                     </button>
                   </form>
                   <form action={rechazarPropuesta}>
                     <input type="hidden" name="client_id" value={id} />
                     <input type="hidden" name="proposal_id" value={p.id} />
-                    <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-600">
+                    <button className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300">
                       Rechazar
                     </button>
                   </form>
@@ -417,29 +417,29 @@ export default async function ClienteDetalle({
       )}
 
       {detalle.nivel && (
-        <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="font-semibold text-slate-900">Plan de entrenamiento</h2>
-          {plan?.split && <p className="text-sm text-slate-500">{plan.split}</p>}
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+          <h2 className="font-semibold text-neutral-100">Plan de entrenamiento</h2>
+          {plan?.split && <p className="text-sm text-neutral-400">{plan.split}</p>}
           {!plan ? (
             <>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-neutral-400">
                 Generá el plan de gym a partir del nivel y las cargas del testeo.
               </p>
               <form action={generarPlan} className="mt-3">
                 <input type="hidden" name="client_id" value={id} />
-                <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-white">
+                <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-black">
                   Generar plan
                 </button>
               </form>
             </>
           ) : (
             <>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-neutral-300">
                 Estado:{' '}
                 {plan.estado === 'activo' ? (
-                  <span className="font-medium text-green-700">activo ✅</span>
+                  <span className="font-medium text-green-400">activo ✅</span>
                 ) : (
-                  <span className="font-medium text-amber-700">borrador (revisá y activá)</span>
+                  <span className="font-medium text-amber-400">borrador (revisá y activá)</span>
                 )}
               </p>
               <PlanView dias={plan.workout_days ?? []} />
@@ -448,21 +448,21 @@ export default async function ClienteDetalle({
                   <form action={activarPlan}>
                     <input type="hidden" name="client_id" value={id} />
                     <input type="hidden" name="plan_id" value={plan.id} />
-                    <button className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white">
+                    <button className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-black">
                       Activar plan
                     </button>
                   </form>
                 )}
                 <form action={generarPlan}>
                   <input type="hidden" name="client_id" value={id} />
-                  <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">
+                  <button className="rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-300">
                     Regenerar
                   </button>
                 </form>
                 {plan.estado === 'activo' && (
                   <form action={avanzarSemana}>
                     <input type="hidden" name="client_id" value={id} />
-                    <button className="rounded-lg border border-marca-acento px-4 py-2 text-sm font-medium text-marca-acento">
+                    <button className="rounded-lg border border-white px-4 py-2 text-sm font-medium text-white">
                       Avanzar semana →
                     </button>
                   </form>

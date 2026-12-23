@@ -52,8 +52,8 @@ export default async function TesteoPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <h1 className="text-2xl font-bold text-slate-900">Tu testeo inicial</h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <h1 className="text-2xl font-bold text-neutral-100">Tu testeo inicial</h1>
+      <p className="mt-2 text-sm text-neutral-300">
         Esto define tu nivel y tus cargas de arranque. Hacelo con calma y buena técnica. Tu coach lo revisa
         después.
       </p>

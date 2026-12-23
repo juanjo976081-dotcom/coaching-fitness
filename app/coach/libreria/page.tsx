@@ -38,22 +38,22 @@ function Tarjeta({ e }: { e: EjercicioRow }) {
   const embed = e.video_url ? urlEmbed(e.video_url) : null;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-slate-900">{e.nombre}</h3>
+        <h3 className="font-semibold text-neutral-100">{e.nombre}</h3>
         {e.unilateral && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
+          <span className="shrink-0 rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-400">
             unilateral
           </span>
         )}
       </div>
-      <p className="mt-0.5 text-sm text-slate-500">
+      <p className="mt-0.5 text-sm text-neutral-400">
         {e.grupo_muscular} · {e.equipamiento}
       </p>
-      <p className="mt-1 text-sm font-medium text-marca-acento">{rango(e)}</p>
+      <p className="mt-1 text-sm font-medium text-white">{rango(e)}</p>
 
       {e.cues && e.cues.length > 0 && (
-        <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-slate-500">
+        <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-neutral-400">
           {e.cues.map((c, i) => (
             <li key={i}>{c}</li>
           ))}
@@ -73,11 +73,11 @@ function Tarjeta({ e }: { e: EjercicioRow }) {
             />
           </div>
         ) : e.video_url ? (
-          <a href={e.video_url} target="_blank" rel="noreferrer" className="text-sm text-marca-acento underline">
+          <a href={e.video_url} target="_blank" rel="noreferrer" className="text-sm text-white underline">
             Ver video ↗
           </a>
         ) : (
-          <p className="text-xs text-slate-400">Sin video todavía</p>
+          <p className="text-xs text-neutral-500">Sin video todavía</p>
         )}
 
         {/* Pegar / cambiar link */}
@@ -88,9 +88,9 @@ function Tarjeta({ e }: { e: EjercicioRow }) {
             type="url"
             defaultValue={e.video_url ?? ''}
             placeholder="Pegá un link de YouTube/Vimeo"
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-xs outline-none focus:border-marca-acento"
+            className="min-w-0 flex-1 rounded-lg border border-neutral-700 px-2 py-1 text-xs outline-none focus:border-white"
           />
-          <button className="shrink-0 rounded-lg bg-slate-800 px-3 py-1 text-xs font-medium text-white">
+          <button className="shrink-0 rounded-lg bg-slate-800 px-3 py-1 text-xs font-medium text-black">
             Guardar
           </button>
         </form>
@@ -122,23 +122,23 @@ export default async function LibreriaPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <header>
-        <Link href="/coach" className="text-sm text-marca-acento">
+        <Link href="/coach" className="text-sm text-white">
           ← Panel
         </Link>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">Librería de ejercicios</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="mt-1 text-2xl font-bold text-neutral-100">Librería de ejercicios</h1>
+        <p className="text-sm text-neutral-400">
           {ejercicios.length} ejercicios · {conVideo} con video
         </p>
       </header>
 
       {ejercicios.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-8 rounded-xl border border-dashed border-neutral-700 bg-neutral-900 p-6 text-center text-sm text-neutral-400">
           Todavía no hay ejercicios. Corré la migración <b>0004</b> en Supabase.
         </div>
       ) : (
         <>
           <section className="mt-8">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
               Compuestos ({compuestos.length})
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -149,7 +149,7 @@ export default async function LibreriaPage() {
           </section>
 
           <section className="mt-8">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
               Accesorios ({accesorios.length})
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">

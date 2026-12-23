@@ -4,8 +4,8 @@ import { useActionState, useState } from 'react';
 import { guardarOnboarding, type EstadoForm } from './actions';
 
 const input =
-  'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base outline-none focus:border-marca-acento';
-const label = 'block text-sm font-medium text-slate-700';
+  'mt-1 w-full rounded-lg border border-neutral-700 px-3 py-2 text-base outline-none focus:border-white';
+const label = 'block text-sm font-medium text-neutral-200';
 
 export default function OnboardingPage() {
   const [state, action, pending] = useActionState<EstadoForm | null, FormData>(
@@ -16,8 +16,8 @@ export default function OnboardingPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <h1 className="text-2xl font-bold text-slate-900">Contanos de vos</h1>
-      <p className="mt-1 text-sm text-slate-500">
+      <h1 className="text-2xl font-bold text-neutral-100">Contanos de vos</h1>
+      <p className="mt-1 text-sm text-neutral-400">
         Con esto armamos tu plan a tu medida. Toma 1 minuto.
       </p>
 
@@ -66,11 +66,11 @@ export default function OnboardingPage() {
         </div>
 
         {objetivo === 'Correr una carrera' && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-sm font-medium text-slate-700">Tu carrera</p>
+          <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-3">
+            <p className="text-sm font-medium text-neutral-200">Tu carrera</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-slate-500" htmlFor="carrera_distancia">
+                <label className="block text-xs text-neutral-400" htmlFor="carrera_distancia">
                   Distancia
                 </label>
                 <select id="carrera_distancia" name="carrera_distancia" className={input} defaultValue="10K">
@@ -81,7 +81,7 @@ export default function OnboardingPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-500" htmlFor="carrera_fecha">
+                <label className="block text-xs text-neutral-400" htmlFor="carrera_fecha">
                   Fecha
                 </label>
                 <input id="carrera_fecha" name="carrera_fecha" type="date" className={input} />
@@ -123,7 +123,7 @@ export default function OnboardingPage() {
 
         <div>
           <label className={label} htmlFor="lesiones">
-            Lesiones o limitaciones <span className="text-slate-400">(opcional)</span>
+            Lesiones o limitaciones <span className="text-neutral-500">(opcional)</span>
           </label>
           <textarea
             id="lesiones"
@@ -134,7 +134,7 @@ export default function OnboardingPage() {
           />
         </div>
 
-        <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        <label className="flex items-start gap-2 rounded-lg border border-neutral-800 bg-neutral-900 p-3 text-xs text-neutral-300">
           <input type="checkbox" name="acepto_imagen" className="mt-0.5" required />
           <span>
             Acepto los <b>Términos y Condiciones</b>. Autorizo a <b>PRJCT180</b> a usar mis fotos de
@@ -142,12 +142,12 @@ export default function OnboardingPage() {
           </span>
         </label>
 
-        {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+        {state?.error && <p className="text-sm text-red-400">{state.error}</p>}
 
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-white disabled:opacity-60"
+          className="w-full rounded-lg bg-marca-acento py-2.5 font-semibold text-black disabled:opacity-60"
         >
           {pending ? 'Guardando…' : 'Continuar al testeo'}
         </button>

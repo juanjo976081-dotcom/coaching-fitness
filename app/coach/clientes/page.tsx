@@ -37,11 +37,11 @@ export default async function ClientesPage() {
 
   function badge(clienteId: string, nivel: string | null) {
     const estado = estadoPorCliente.get(clienteId);
-    if (!estado) return <span className="text-xs text-slate-400">Sin testeo</span>;
+    if (!estado) return <span className="text-xs text-neutral-500">Sin testeo</span>;
     if (estado === 'pendiente')
-      return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Testeo por revisar</span>;
+      return <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">Testeo por revisar</span>;
     return (
-      <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+      <span className="rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-300">
         Revisado{nivel ? ` · ${nivel}` : ''}
       </span>
     );
@@ -49,14 +49,14 @@ export default async function ClientesPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
-      <Link href="/coach" className="text-sm text-marca-acento">
+      <Link href="/coach" className="text-sm text-white">
         ← Panel
       </Link>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">Clientes</h1>
-      <p className="text-sm text-slate-500">{lista.length} cliente(s)</p>
+      <h1 className="mt-1 text-2xl font-bold text-neutral-100">Clientes</h1>
+      <p className="text-sm text-neutral-400">{lista.length} cliente(s)</p>
 
       {lista.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-8 rounded-xl border border-dashed border-neutral-700 bg-neutral-900 p-6 text-center text-sm text-neutral-400">
           Todavía no tenés clientes. Cuando alguien se registre y complete su cuestionario, aparece acá.
         </div>
       ) : (
@@ -65,11 +65,11 @@ export default async function ClientesPage() {
             <li key={d.id}>
               <Link
                 href={`/coach/clientes/${d.id}`}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 transition hover:border-marca-acento"
+                className="flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-4 transition hover:border-white"
               >
                 <div>
-                  <p className="font-semibold text-slate-900">{nombrePorId.get(d.id) ?? 'Cliente'}</p>
-                  <p className="text-sm text-slate-500">{d.objetivo}</p>
+                  <p className="font-semibold text-neutral-100">{nombrePorId.get(d.id) ?? 'Cliente'}</p>
+                  <p className="text-sm text-neutral-400">{d.objetivo}</p>
                 </div>
                 {badge(d.id, d.nivel as string | null)}
               </Link>

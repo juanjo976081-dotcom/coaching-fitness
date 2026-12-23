@@ -64,44 +64,44 @@ export default async function ProgresoPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <Link href="/cliente" className="text-sm text-marca-acento">
+      <Link href="/cliente" className="text-sm text-white">
         ← Mi plan
       </Link>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">Mi progreso 📈</h1>
+      <h1 className="mt-1 text-2xl font-bold text-neutral-100">Mi progreso 📈</h1>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-center">
-          <p className="text-3xl font-bold text-marca-acento">{sesiones.length}</p>
-          <p className="text-xs text-slate-500">entrenamientos registrados</p>
+        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-center">
+          <p className="text-3xl font-bold text-white">{sesiones.length}</p>
+          <p className="text-xs text-neutral-400">entrenamientos registrados</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-center">
-          <p className="text-3xl font-bold text-marca-acento">{progresion.length}</p>
-          <p className="text-xs text-slate-500">ejercicios con registro</p>
+        <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-center">
+          <p className="text-3xl font-bold text-white">{progresion.length}</p>
+          <p className="text-xs text-neutral-400">ejercicios con registro</p>
         </div>
       </div>
 
       {progresion.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+        <div className="mt-6 rounded-xl border border-dashed border-neutral-700 bg-neutral-900 p-6 text-center text-sm text-neutral-400">
           Todavía no registraste series. Cuando completes tus entrenos, vas a ver acá cómo suben tus cargas. 💪
         </div>
       ) : (
         <section className="mt-6">
-          <h2 className="mb-2 font-semibold text-slate-900">Cómo vienen tus cargas</h2>
+          <h2 className="mb-2 font-semibold text-neutral-100">Cómo vienen tus cargas</h2>
           <div className="space-y-2">
             {progresion.map((p) => (
               <div
                 key={p.nombre}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3 text-sm"
+                className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900 p-3 text-sm"
               >
-                <span className="text-slate-700">{p.nombre}</span>
-                <span className="text-slate-500">
-                  {p.inicial} → <b className="text-slate-900">{p.actual} kg</b>{' '}
+                <span className="text-neutral-200">{p.nombre}</span>
+                <span className="text-neutral-400">
+                  {p.inicial} → <b className="text-neutral-100">{p.actual} kg</b>{' '}
                   {p.delta > 0 ? (
                     <span className="text-green-600">▲ +{p.delta}</span>
                   ) : p.delta < 0 ? (
                     <span className="text-amber-600">▼ {p.delta}</span>
                   ) : (
-                    <span className="text-slate-400">=</span>
+                    <span className="text-neutral-500">=</span>
                   )}
                 </span>
               </div>
