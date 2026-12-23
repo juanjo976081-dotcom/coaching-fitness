@@ -81,6 +81,32 @@ export default async function ClienteHome({
     fotosMes = !!f;
   }
 
+  // Motivación: afirmación del día (rota) + foto de referente.
+  let afirmacionHoy: string | null = null;
+  let referenteUrl: string | null = null;
+  {
+    const { data: afs } = await supabase
+      .from('afirmaciones')
+      .select('texto')
+      .eq('client_id', user.id);
+    const lista = (afs ?? []).map((a) => a.texto as string);
+    if (lista.length > 0) {
+      const inicioAno = Date.UTC(new Date().getUTCFullYear(), 0, 0);
+      const diaDelAno = Math.floor((Date.now() - inicioAno) / 864e5);
+      afirmacionHoy = lista[diaDelAno % lista.length] ?? null;
+    }
+    const { data: detRef } = await supabase
+      .from('client_details')
+      .select('referente_path')
+      .eq('id', user.id)
+      .maybeSingle();
+    const path = (detRef?.referente_path as string | null) ?? null;
+    if (path) {
+      const { data: signed } = await supabase.storage.from('progreso').createSignedUrl(path, 3600);
+      referenteUrl = signed?.signedUrl ?? null;
+    }
+  }
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
@@ -100,6 +126,25 @@ export default async function ClienteHome({
           </button>
         </form>
       </header>
+
+      {/* Motivación del día: referente + afirmación */}
+      <Link href="/cliente/motivacion" className="mt-6 block overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900">
+        {referenteUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={referenteUrl} alt="Tu referente" className="h-40 w-full object-cover opacity-90" />
+        )}
+        <div className="p-4">
+          <p className="text-xs uppercase tracking-wide text-neutral-500">Afirmación del día</p>
+          {afirmacionHoy ? (
+            <p className="mt-1 text-lg font-semibold text-neutral-100">“{afirmacionHoy}”</p>
+          ) : (
+            <p className="mt-1 text-sm text-neutral-400">
+              ✨ Configurá tu <b className="text-neutral-200">referente</b> y tus{' '}
+              <b className="text-neutral-200">afirmaciones</b> para empezar a cambiar tu identidad.
+            </p>
+          )}
+        </div>
+      </Link>
 
       {sesionOk === 'ok' && (
         <div className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4 text-sm text-green-400">
