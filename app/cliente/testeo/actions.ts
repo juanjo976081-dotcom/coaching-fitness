@@ -27,6 +27,18 @@ export async function guardarTesteo(
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
+  // Adaptar según objetivo (igual que el formulario).
+  const { data: det } = await supabase
+    .from('client_details')
+    .select('objetivo')
+    .eq('id', user.id)
+    .maybeSingle();
+  const objetivo = (det?.objetivo as string | null) ?? '';
+  const esRunning = objetivo === 'Correr una carrera' || objetivo === 'Mejorar mi running';
+  const esGymPuro = objetivo === 'Ganar músculo';
+  const mostrarFuerza = !esRunning;
+  const mostrarCooper = !esGymPuro;
+
   const numero = (k: string): number | null => {
     const v = formData.get(k);
     if (v == null || String(v).trim() === '') return null;
@@ -50,38 +62,45 @@ export async function guardarTesteo(
     muslo: numero('muslo'),
   };
 
-  // --- Cooper (12 min, en km) -> derivamos el ritmo promedio ---
-  const distanciaKm = numero('cooper_distancia');
-  if (distanciaKm == null || distanciaKm <= 0) {
-    return { error: 'Falta la distancia del test de Cooper (km en 12 min).' };
+  // --- Cooper (solo si aplica al objetivo) ---
+  let testResistencia: Record<string, number | string | null> | null = null;
+  if (mostrarCooper) {
+    const distanciaKm = numero('cooper_distancia');
+    if (distanciaKm == null || distanciaKm <= 0) {
+      return { error: 'Falta la distancia del test de Cooper (km en 12 min).' };
+    }
+    const ritmoDec = 12 / distanciaKm; // min por km
+    const ritMin = Math.floor(ritmoDec);
+    const ritSeg = Math.round((ritmoDec - ritMin) * 60);
+    const ritmoTxt = `${ritMin}:${String(ritSeg).padStart(2, '0')}`; // mm:ss /km
+    testResistencia = {
+      tipo: 'cooper_12min',
+      distancia_km: distanciaKm,
+      ritmo_min_km: Math.round(ritmoDec * 100) / 100,
+      ritmo_txt: ritmoTxt,
+      fc_final: numero('cooper_fc'),
+    };
   }
-  const ritmoDec = 12 / distanciaKm; // min por km
-  const ritMin = Math.floor(ritmoDec);
-  const ritSeg = Math.round((ritmoDec - ritMin) * 60);
-  const ritmoTxt = `${ritMin}:${String(ritSeg).padStart(2, '0')}`; // mm:ss /km
-  const testResistencia = {
-    tipo: 'cooper_12min',
-    distancia_km: distanciaKm,
-    ritmo_min_km: Math.round(ritmoDec * 100) / 100,
-    ritmo_txt: ritmoTxt,
-    fc_final: numero('cooper_fc'),
-  };
 
-  // --- Fuerza por RIR (6 patrones) ---
-  const fuerza = PATRONES.map((p) => ({
-    patron: p,
-    exercise_id: String(formData.get(`ex_${p}`) ?? '') || null,
-    peso: numero(`peso_${p}`),
-    reps: numero(`reps_${p}`),
-    rir: numero(`rir_${p}`),
-  }));
-  for (const f of fuerza) {
-    if (f.peso == null || f.reps == null || f.rir == null) {
-      return { error: 'Completá peso, reps y RIR en los 6 ejercicios de fuerza.' };
+  // --- Fuerza por RIR (solo si aplica al objetivo) ---
+  const fuerza = mostrarFuerza
+    ? PATRONES.map((p) => ({
+        patron: p,
+        exercise_id: String(formData.get(`ex_${p}`) ?? '') || null,
+        peso: numero(`peso_${p}`),
+        reps: numero(`reps_${p}`),
+        rir: numero(`rir_${p}`),
+      }))
+    : [];
+  if (mostrarFuerza) {
+    for (const f of fuerza) {
+      if (f.peso == null || f.reps == null || f.rir == null) {
+        return { error: 'Completá peso, reps y RIR en los ejercicios de fuerza.' };
+      }
     }
   }
 
-  // --- Guardar: assessment + strength_tests ---
+  // --- Guardar: assessment (+ strength_tests si hubo fuerza) ---
   const { data: assessment, error: errA } = await supabase
     .from('assessments')
     .insert({
@@ -94,16 +113,18 @@ export async function guardarTesteo(
     .single();
   if (errA || !assessment) return { error: errA?.message ?? 'No se pudo guardar el testeo.' };
 
-  const filas = fuerza.map((f) => ({
-    assessment_id: assessment.id,
-    patron: f.patron,
-    exercise_id: f.exercise_id,
-    peso: f.peso,
-    reps: f.reps,
-    rir: f.rir,
-  }));
-  const { error: errS } = await supabase.from('strength_tests').insert(filas);
-  if (errS) return { error: errS.message };
+  if (fuerza.length > 0) {
+    const filas = fuerza.map((f) => ({
+      assessment_id: assessment.id,
+      patron: f.patron,
+      exercise_id: f.exercise_id,
+      peso: f.peso,
+      reps: f.reps,
+      rir: f.rir,
+    }));
+    const { error: errS } = await supabase.from('strength_tests').insert(filas);
+    if (errS) return { error: errS.message };
+  }
 
   revalidatePath('/cliente', 'layout');
   redirect('/cliente');

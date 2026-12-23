@@ -25,12 +25,21 @@ function Medida({ name, titulo, unidad, requerido }: { name: string; titulo: str
   );
 }
 
-export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza[] }) {
+export default function TesteoForm({
+  ejercicios,
+  mostrarFuerza,
+  mostrarCooper,
+}: {
+  ejercicios: EjercicioFuerza[];
+  mostrarFuerza: boolean;
+  mostrarCooper: boolean;
+}) {
   const [state, action, pending] = useActionState<EstadoForm | null, FormData>(guardarTesteo, null);
 
   return (
     <form action={action} className="mt-6 space-y-8">
-      {/* EXPLICACIÓN RIR (al inicio) */}
+      {/* EXPLICACIÓN RIR (solo si hay test de fuerza) */}
+      {mostrarFuerza && (
       <section className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
         <h2 className="font-semibold text-neutral-100">Antes de empezar: ¿qué es el RIR?</h2>
         <p className="mt-1 text-sm text-neutral-200">
@@ -45,10 +54,11 @@ export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza
           <li><b>RIR 0</b> — al fallo total, no podés hacer ni una más</li>
         </ul>
       </section>
+      )}
 
       {/* MEDIDAS */}
       <section>
-        <h2 className="text-lg font-semibold text-neutral-100">1. Medidas corporales</h2>
+        <h2 className="text-lg font-semibold text-neutral-100">Medidas corporales</h2>
         <p className="text-sm text-neutral-400">El peso y la estatura son obligatorios; el resto, opcional.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Medida name="peso" titulo="Peso" unidad="kg" requerido />
@@ -62,8 +72,9 @@ export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza
       </section>
 
       {/* FUERZA */}
+      {mostrarFuerza && (
       <section>
-        <h2 className="text-lg font-semibold text-neutral-100">2. Test de fuerza por RIR</h2>
+        <h2 className="text-lg font-semibold text-neutral-100">Test de fuerza por RIR</h2>
         <p className="text-sm text-neutral-400">
           En cada ejercicio, buscá un peso con el que completes el rango objetivo quedando a <b>RIR 2</b>.
           Anotá el peso, las reps que lograste y el RIR que sentiste.
@@ -98,10 +109,12 @@ export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza
           ))}
         </div>
       </section>
+      )}
 
       {/* COOPER */}
+      {mostrarCooper && (
       <section>
-        <h2 className="text-lg font-semibold text-neutral-100">3. Test de Cooper (12 min)</h2>
+        <h2 className="text-lg font-semibold text-neutral-100">Test de Cooper (12 min)</h2>
         <p className="text-sm text-neutral-400">
           Corré 12 minutos a tu máximo sostenible y anotá cuántos kilómetros recorriste. Con eso calculamos
           tu ritmo y tus zonas de entrenamiento.
@@ -125,6 +138,7 @@ export default function TesteoForm({ ejercicios }: { ejercicios: EjercicioFuerza
           valor raro (muy alto o muy bajo).
         </p>
       </section>
+      )}
 
       {state?.error && <p className="text-sm text-red-400">{state.error}</p>}
 

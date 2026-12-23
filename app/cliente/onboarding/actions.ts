@@ -58,5 +58,5 @@ export async function guardarOnboarding(
   if (error) return { error: error.message };
 
   revalidatePath('/cliente', 'layout');
-  redirect('/cliente');
+  redirect('/cliente/bienvenida');
 }

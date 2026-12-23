@@ -22,7 +22,7 @@ export default async function TesteoPage() {
 
   const { data: detalle } = await supabase
     .from('client_details')
-    .select('id')
+    .select('id, objetivo')
     .eq('id', user.id)
     .maybeSingle();
   if (!detalle) redirect('/cliente/onboarding');
@@ -36,19 +36,28 @@ export default async function TesteoPage() {
     .maybeSingle();
   if (yaTiene) redirect('/cliente');
 
-  // Buscar los 6 ejercicios de referencia (globales).
-  const nombres = REFERENCIAS.map((r) => r.nombre);
-  const { data: ejs } = await supabase
-    .from('exercises')
-    .select('id, nombre')
-    .is('coach_id', null)
-    .in('nombre', nombres);
+  // El testeo se adapta al objetivo: running no pide cargas de gym; gym puro no pide Cooper.
+  const objetivo = (detalle.objetivo as string | null) ?? '';
+  const esRunning = objetivo === 'Correr una carrera' || objetivo === 'Mejorar mi running';
+  const esGymPuro = objetivo === 'Ganar músculo';
+  const mostrarFuerza = !esRunning; // running no hace test de fuerza de gym
+  const mostrarCooper = !esGymPuro; // gym puro no hace Cooper
 
-  const porNombre = new Map((ejs ?? []).map((e) => [e.nombre as string, e.id as string]));
-  const ejercicios: EjercicioFuerza[] = REFERENCIAS.flatMap((r) => {
-    const id = porNombre.get(r.nombre);
-    return id ? [{ patron: r.patron, exerciseId: id, nombre: r.nombre, rango: r.rango }] : [];
-  });
+  // Buscar los 6 ejercicios de referencia (solo si hay test de fuerza).
+  let ejercicios: EjercicioFuerza[] = [];
+  if (mostrarFuerza) {
+    const nombres = REFERENCIAS.map((r) => r.nombre);
+    const { data: ejs } = await supabase
+      .from('exercises')
+      .select('id, nombre')
+      .is('coach_id', null)
+      .in('nombre', nombres);
+    const porNombre = new Map((ejs ?? []).map((e) => [e.nombre as string, e.id as string]));
+    ejercicios = REFERENCIAS.flatMap((r) => {
+      const id = porNombre.get(r.nombre);
+      return id ? [{ patron: r.patron, exerciseId: id, nombre: r.nombre, rango: r.rango }] : [];
+    });
+  }
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
@@ -57,7 +66,7 @@ export default async function TesteoPage() {
         Esto define tu nivel y tus cargas de arranque. Hacelo con calma y buena técnica. Tu coach lo revisa
         después.
       </p>
-      <TesteoForm ejercicios={ejercicios} />
+      <TesteoForm ejercicios={ejercicios} mostrarFuerza={mostrarFuerza} mostrarCooper={mostrarCooper} />
     </main>
   );
 }

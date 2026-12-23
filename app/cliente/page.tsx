@@ -90,6 +90,9 @@ export default async function ClienteHome({
           </p>
           <p className="mt-2 text-sm text-neutral-400">Mi entrenamiento</p>
           <h1 className="text-2xl font-bold text-neutral-100">Hola, {perfil?.nombre ?? 'crack'} 💪</h1>
+          <Link href="/cliente/bienvenida" className="text-xs text-neutral-500 underline">
+            ¿Cómo funciona?
+          </Link>
         </div>
         <form action={signOut}>
           <button className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300">
