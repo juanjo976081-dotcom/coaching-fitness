@@ -34,6 +34,18 @@ describe('adaptarEjercicio', () => {
     expect(adaptarEjercicio('Press de banca', 'Peso corporal', lib)!.nombre).toBe('Flexiones');
     expect(adaptarEjercicio('Sentadilla con barra', 'Peso corporal', lib)!.nombre).toBe('Sentadilla libre');
   });
+  it('no repite: con "usados", elige otra variante del mismo patrón', () => {
+    const l: EjLib[] = [
+      { id: 'a', nombre: 'Flexiones', patron: 'empuje_horizontal', tipo: 'compuesto', tren: 'superior', equipamiento: 'Peso corporal' },
+      { id: 'b', nombre: 'Flexiones inclinadas', patron: 'empuje_horizontal', tipo: 'accesorio', tren: 'superior', equipamiento: 'Peso corporal' },
+      { id: 'c', nombre: 'Press de banca', patron: 'empuje_horizontal', tipo: 'compuesto', tren: 'superior', equipamiento: 'Barra' },
+    ];
+    expect(adaptarEjercicio('Press de banca', 'Peso corporal', l, [])!.nombre).toBe('Flexiones');
+    expect(adaptarEjercicio('Press de banca', 'Peso corporal', l, ['Flexiones'])!.nombre).toBe(
+      'Flexiones inclinadas',
+    );
+  });
+
   it('si no hay sustituto para ese patrón, devuelve null (se omite)', () => {
     const soloGym: EjLib[] = [
       { id: '9', nombre: 'Jalón al pecho', patron: 'traccion_vertical', tipo: 'compuesto', tren: 'superior', equipamiento: 'Polea' },

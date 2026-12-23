@@ -164,11 +164,14 @@ export async function generarPlan(formData: FormData): Promise<void> {
       .single();
     if (!wd) continue;
 
+    const usados: string[] = [];
     const filas = dia.items
       .map((it, j) => {
-        // Adaptar el ejercicio al equipo del cliente (sustituye por patrón si hace falta).
-        const elegido = adaptarEjercicio(it.nombre, equipo, libreria);
+        // Adaptar el ejercicio al equipo del cliente (sustituye por patrón si hace falta,
+        // sin repetir lo ya usado ese día).
+        const elegido = adaptarEjercicio(it.nombre, equipo, libreria, usados);
         if (!elegido) return null; // sin opción para ese patrón/equipo -> se omite
+        usados.push(elegido.nombre);
         const mismoEjercicio = elegido.nombre === it.nombre;
         return {
           workout_day_id: wd.id,

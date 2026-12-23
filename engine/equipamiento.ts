@@ -27,27 +27,35 @@ export function equipamientosPermitidos(equipoCliente: string): string[] {
 /**
  * Devuelve el ejercicio a usar para un slot, dado el equipo del cliente:
  *  - si el prescrito está disponible, lo usa;
- *  - si no, un sustituto del mismo patrón + tipo (prefiriendo el mismo tren);
- *  - si no hay ninguno, null (se omite ese ejercicio).
+ *  - si no, un sustituto del mismo patrón (prefiriendo mismo tipo, mismo tren,
+ *    y uno que NO se haya usado ya ese día, para no repetir);
+ *  - si no hay ninguno del patrón, null (se omite ese ejercicio).
+ *
+ * @param usados nombres de ejercicios ya elegidos ese día (para evitar repetir).
  */
 export function adaptarEjercicio(
   prescritoNombre: string,
   equipoCliente: string,
   libreria: EjLib[],
+  usados: string[] = [],
 ): EjLib | null {
   const permitidos = equipamientosPermitidos(equipoCliente);
   const disponible = (e: EjLib) => e.equipamiento != null && permitidos.includes(e.equipamiento);
 
   const prescrito = libreria.find((e) => e.nombre === prescritoNombre) ?? null;
-  if (prescrito && disponible(prescrito)) return prescrito;
+  if (prescrito && disponible(prescrito) && !usados.includes(prescrito.nombre)) return prescrito;
   if (!prescrito) return null;
 
-  const candidatos = libreria.filter(
-    (e) => disponible(e) && e.patron === prescrito.patron && e.tipo === prescrito.tipo,
-  );
-  if (candidatos.length === 0) return null;
+  const mismoPatron = libreria.filter((e) => disponible(e) && e.patron === prescrito.patron);
+  if (mismoPatron.length === 0) return null;
 
-  // Preferir el mismo tren (superior/inferior) que el prescrito.
-  const mismoTren = candidatos.find((e) => e.tren === prescrito.tren);
-  return mismoTren ?? candidatos[0]!;
+  // Evitar repetir lo ya usado ese día (si se puede).
+  const noUsados = mismoPatron.filter((e) => !usados.includes(e.nombre));
+  const pool = noUsados.length > 0 ? noUsados : mismoPatron;
+
+  // Preferir mismo tipo (compuesto/accesorio); dentro de eso, mismo tren.
+  const mismoTipo = pool.filter((e) => e.tipo === prescrito.tipo);
+  const pref = mismoTipo.length > 0 ? mismoTipo : pool;
+  const mismoTren = pref.find((e) => e.tren === prescrito.tren);
+  return mismoTren ?? pref[0]!;
 }
