@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { generarPlanInterno } from '@/lib/plan-server';
 
 export interface EstadoForm {
   error?: string;
@@ -27,6 +28,9 @@ export async function guardarTesteo(
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
+  const modo = String(formData.get('modo') ?? 'completo');
+  const esPrincipiante = modo === 'principiante';
+
   // Adaptar según objetivo (igual que el formulario).
   const { data: det } = await supabase
     .from('client_details')
@@ -36,7 +40,8 @@ export async function guardarTesteo(
   const objetivo = (det?.objetivo as string | null) ?? '';
   const esRunning = objetivo === 'Correr una carrera' || objetivo === 'Mejorar mi running';
   const esGymPuro = objetivo === 'Ganar músculo';
-  const mostrarFuerza = !esRunning;
+  // En modo principiante nunca pedimos fuerza (todavía no sabe los movimientos).
+  const mostrarFuerza = !esPrincipiante && !esRunning;
   const mostrarCooper = !esGymPuro;
 
   const numero = (k: string): number | null => {
@@ -107,7 +112,8 @@ export async function guardarTesteo(
       client_id: user.id,
       mediciones,
       test_resistencia: testResistencia,
-      estado: 'pendiente',
+      estado: esPrincipiante ? 'revisado' : 'pendiente',
+      nivel_resultado: esPrincipiante ? 'principiante' : null,
     })
     .select('id')
     .single();
@@ -124,6 +130,15 @@ export async function guardarTesteo(
     }));
     const { error: errS } = await supabase.from('strength_tests').insert(filas);
     if (errS) return { error: errS.message };
+  }
+
+  // Principiante: nivel por defecto + rutina de arranque activa al toque (sin pesos;
+  // los cargará en su primera semana). El coach la puede refinar después.
+  if (esPrincipiante) {
+    await supabase.from('client_details').update({ nivel: 'principiante' }).eq('id', user.id);
+    await generarPlanInterno(supabase, user.id, 1, undefined, undefined, 'activo');
+    revalidatePath('/cliente', 'layout');
+    redirect('/cliente?arranque=1');
   }
 
   revalidatePath('/cliente', 'layout');

@@ -9,9 +9,9 @@ import { calcularRacha } from '@/engine/racha';
 export default async function ClienteHome({
   searchParams,
 }: {
-  searchParams: Promise<{ sesion?: string }>;
+  searchParams: Promise<{ sesion?: string; arranque?: string; cargas?: string }>;
 }) {
-  const { sesion: sesionOk } = await searchParams;
+  const { sesion: sesionOk, arranque, cargas } = await searchParams;
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
   if (perfil?.rol === 'coach') redirect('/coach');
@@ -37,17 +37,26 @@ export default async function ClienteHome({
   // ¿Hay plan activo?
   const { data: plan } = await supabase
     .from('plans')
-    .select('id, split, workout_days(id, nombre, orden, tipo)')
+    .select('id, split, workout_days(id, nombre, orden, tipo, day_exercises(carga_actual))')
     .eq('client_id', user.id)
     .eq('estado', 'activo')
     .limit(1)
     .maybeSingle();
 
-  const dias = plan
-    ? [
-        ...((plan.workout_days ?? []) as { id: string; nombre: string; orden: number; tipo: string }[]),
-      ].sort((a, b) => a.orden - b.orden)
-    : [];
+  type DiaConCargas = {
+    id: string;
+    nombre: string;
+    orden: number;
+    tipo: string;
+    day_exercises: { carga_actual: number | null }[];
+  };
+  const diasRaw = plan ? ((plan.workout_days ?? []) as DiaConCargas[]) : [];
+  const dias = [...diasRaw].sort((a, b) => a.orden - b.orden);
+
+  // ¿Faltan cargas de arranque? (principiante que todavía no cargó sus números)
+  const faltanCargas = diasRaw.some(
+    (d) => d.tipo === 'fuerza' && (d.day_exercises ?? []).some((e) => e.carga_actual == null),
+  );
 
   // Check diario de asistencia (solo con plan activo).
   const hoyISO = new Date().toISOString().slice(0, 10);
@@ -150,6 +159,29 @@ export default async function ClienteHome({
         <div className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4 text-sm text-green-400">
           ✅ ¡Sesión registrada! Tu coach va a revisar tu progreso y ajustar las cargas.
         </div>
+      )}
+
+      {arranque === '1' && (
+        <div className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4 text-sm text-neutral-200">
+          🎉 ¡Tu rutina ya está lista! Esta primera semana es para <b>aprender los movimientos</b>. Hacé
+          tu test de arranque y cargá los pesos que vayas usando.
+        </div>
+      )}
+
+      {cargas === 'ok' && (
+        <div className="mt-6 rounded-xl border border-neutral-700 bg-neutral-800 p-4 text-sm text-green-400">
+          ✅ ¡Cargas guardadas! Tu plan ya está personalizado con tus números.
+        </div>
+      )}
+
+      {plan && faltanCargas && (
+        <Link
+          href="/cliente/test-inicial"
+          className="mt-6 flex items-center justify-between rounded-xl bg-marca-acento p-4 text-sm font-semibold text-black transition hover:opacity-90"
+        >
+          <span>📋 Hacé tu test de arranque (semana 1)</span>
+          <span>→</span>
+        </Link>
       )}
 
       {plan && (

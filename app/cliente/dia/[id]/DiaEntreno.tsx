@@ -73,6 +73,13 @@ export default function DiaEntreno({
                 {e.metodo ? ` · ${e.metodo}` : ''}
               </p>
 
+              {e.cargaActual == null && (
+                <p className="mt-2 rounded-lg bg-neutral-800 p-2 text-xs text-neutral-300">
+                  💡 Primera vez: elegí un peso con el que llegues a {e.repMin}-{e.repMax} reps dejando{' '}
+                  {e.rirObjetivo} en reserva (RIR {e.rirObjetivo}). Anotá ese peso: será tu punto de partida.
+                </p>
+              )}
+
               {embed ? (
                 <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg bg-black">
                   <iframe

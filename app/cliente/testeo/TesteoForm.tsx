@@ -29,15 +29,18 @@ export default function TesteoForm({
   ejercicios,
   mostrarFuerza,
   mostrarCooper,
+  modo = 'completo',
 }: {
   ejercicios: EjercicioFuerza[];
   mostrarFuerza: boolean;
   mostrarCooper: boolean;
+  modo?: 'completo' | 'principiante';
 }) {
   const [state, action, pending] = useActionState<EstadoForm | null, FormData>(guardarTesteo, null);
 
   return (
     <form action={action} className="mt-6 space-y-8">
+      <input type="hidden" name="modo" value={modo} />
       {/* EXPLICACIÓN RIR (solo si hay test de fuerza) */}
       {mostrarFuerza && (
       <section className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
@@ -147,7 +150,11 @@ export default function TesteoForm({
         disabled={pending}
         className="w-full rounded-lg bg-marca-acento py-3 font-semibold text-black disabled:opacity-60"
       >
-        {pending ? 'Enviando…' : 'Enviar testeo'}
+        {pending
+          ? 'Enviando…'
+          : modo === 'principiante'
+            ? 'Crear mi rutina y empezar →'
+            : 'Enviar testeo'}
       </button>
     </form>
   );
