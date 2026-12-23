@@ -9,8 +9,10 @@ export default function SignupPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">
-      <h1 className="text-2xl font-bold text-slate-900">Crear cuenta</h1>
-      <p className="mt-1 text-sm text-slate-500">Coaching Fitness</p>
+      <h1 className="text-2xl font-bold text-slate-900">Creá tu cuenta</h1>
+      <p className="mt-1 text-sm text-slate-500">
+        Bienvenido/a 👋 En unos minutos armamos tu plan a tu medida.
+      </p>
 
       <form action={action} className="mt-6 space-y-4">
         <div>

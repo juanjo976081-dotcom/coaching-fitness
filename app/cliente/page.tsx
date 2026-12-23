@@ -88,6 +88,16 @@ export default async function ClienteHome({
         </div>
       )}
 
+      {plan && (
+        <Link
+          href="/cliente/progreso"
+          className="mt-4 flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-marca-acento transition hover:border-marca-acento"
+        >
+          <span>📈 Ver mi progreso</span>
+          <span>→</span>
+        </Link>
+      )}
+
       {plan ? (
         <section className="mt-8">
           <h2 className="font-semibold text-slate-900">Tu plan</h2>
