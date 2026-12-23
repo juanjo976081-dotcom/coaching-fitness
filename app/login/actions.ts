@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 export interface EstadoForm {
   error?: string;
   ok?: string;
+  emailEnviado?: string; // correo al que se mandó la confirmación (muestra la pantalla "revisá tu correo")
 }
 
 export async function login(_prev: EstadoForm | null, formData: FormData): Promise<EstadoForm> {
@@ -36,7 +37,20 @@ export async function signup(_prev: EstadoForm | null, formData: FormData): Prom
   });
   if (error) return { error: traducirError(error.message) };
 
-  return { ok: 'Cuenta creada. Si tu proyecto pide confirmación por correo, revisá tu bandeja. Si no, ya podés iniciar sesión.' };
+  return { emailEnviado: email };
+}
+
+// Reenvía el correo de confirmación (por si no llegó o cayó en spam).
+export async function reenviarConfirmacion(
+  _prev: EstadoForm | null,
+  formData: FormData,
+): Promise<EstadoForm> {
+  const supabase = await createClient();
+  const email = String(formData.get('email') ?? '').trim();
+  if (!email) return { error: 'Falta el correo.' };
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) return { error: traducirError(error.message), emailEnviado: email };
+  return { ok: 'Te reenviamos el correo. Revisá tu bandeja y el spam.', emailEnviado: email };
 }
 
 export async function signOut(): Promise<void> {

@@ -136,7 +136,7 @@ export async function guardarTesteo(
   // los cargará en su primera semana). El coach la puede refinar después.
   if (esPrincipiante) {
     await supabase.from('client_details').update({ nivel: 'principiante' }).eq('id', user.id);
-    await generarPlanInterno(supabase, user.id, 1, undefined, undefined, 'activo');
+    await generarPlanInterno(supabase, user.id, 1, undefined, undefined, 'activo', true);
     revalidatePath('/cliente', 'layout');
     redirect('/cliente?arranque=1');
   }

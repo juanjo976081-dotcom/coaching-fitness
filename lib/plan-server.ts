@@ -18,6 +18,7 @@ export async function generarPlanInterno(
   totalForzado: number | undefined,
   cargasOverride: Record<string, number | null> | undefined,
   estadoFinal: 'borrador' | 'activo' = 'borrador',
+  comoCliente = false, // true: el propio cliente lo crea (vía RPC, por RLS)
 ): Promise<boolean> {
   const { data: det } = await supabase
     .from('client_details')
@@ -116,9 +117,60 @@ export async function generarPlanInterno(
     }
   }
 
-  // Borrar borradores previos para no duplicar.
+  // Construir el payload de días/ejercicios SIN tocar la BD todavía (adaptando al equipo).
+  const diasPayload = orden.map((item, i) => {
+    if (item.kind === 'r') {
+      return {
+        nombre: item.run.titulo,
+        orden: i,
+        tipo: 'running',
+        running: item.run as unknown,
+        ejercicios: [] as Record<string, unknown>[],
+      };
+    }
+    const dia = item.dia;
+    const usados: string[] = [];
+    const ejercicios = dia.items
+      .map((it, j) => {
+        // Adaptar al equipo del cliente (sustituye por patrón si hace falta, sin repetir).
+        const elegido = adaptarEjercicio(it.nombre, equipo, libreria, usados);
+        if (!elegido) return null;
+        usados.push(elegido.nombre);
+        const mismoEjercicio = elegido.nombre === it.nombre;
+        return {
+          exercise_id: elegido.id,
+          orden: j,
+          series_objetivo: it.series,
+          rep_min: it.repMin,
+          rep_max: it.repMax,
+          rir_objetivo: it.rir,
+          carga_actual: mismoEjercicio ? it.carga : null, // sustituto -> sin carga del testeo
+          bloque: it.bloque,
+          agrupacion: it.agrupacion,
+          descanso_seg: it.descansoSeg,
+          metodo: it.metodo ?? null,
+        } as Record<string, unknown>;
+      })
+      .filter((x): x is Record<string, unknown> => x !== null);
+    return { nombre: dia.nombre, orden: i, tipo: 'fuerza', running: null as unknown, ejercicios };
+  });
+
+  // --- Persistir ---
+  // El propio cliente no tiene permiso de escritura sobre plans/workout_days/day_exercises
+  // (RLS: solo el coach). Para el arranque de principiante usamos una función SECURITY
+  // DEFINER que crea el plan SOLO para quien llama.
+  if (comoCliente) {
+    const { error } = await supabase.rpc('crear_plan_para_mi', {
+      p_split: splitLabel,
+      p_semana: semana,
+      p_semanas_total: semanasTotal,
+      p_dias: diasPayload,
+    });
+    return !error;
+  }
+
+  // Coach: inserts directos (tiene permiso es_coach_de sobre su cliente).
   await supabase.from('plans').delete().eq('client_id', clientId).eq('estado', 'borrador');
-  // Si vamos a dejarlo activo, archivar cualquier plan activo previo.
   if (estadoFinal === 'activo') {
     await supabase
       .from('plans')
@@ -141,56 +193,18 @@ export async function generarPlanInterno(
     .single();
   if (!planRow) return false;
 
-  for (let i = 0; i < orden.length; i++) {
-    const item = orden[i]!;
-
-    if (item.kind === 'r') {
-      await supabase.from('workout_days').insert({
-        plan_id: planRow.id,
-        nombre: item.run.titulo,
-        orden: i,
-        tipo: 'running',
-        running: item.run,
-      });
-      continue;
-    }
-
-    const dia = item.dia;
+  for (const d of diasPayload) {
     const { data: wd } = await supabase
       .from('workout_days')
-      .insert({ plan_id: planRow.id, nombre: dia.nombre, orden: i, tipo: 'fuerza' })
+      .insert({ plan_id: planRow.id, nombre: d.nombre, orden: d.orden, tipo: d.tipo, running: d.running })
       .select('id')
       .single();
     if (!wd) continue;
-
-    const usados: string[] = [];
-    const filas = dia.items
-      .map((it, j) => {
-        // Adaptar el ejercicio al equipo del cliente (sustituye por patrón si hace falta,
-        // sin repetir lo ya usado ese día).
-        const elegido = adaptarEjercicio(it.nombre, equipo, libreria, usados);
-        if (!elegido) return null; // sin opción para ese patrón/equipo -> se omite
-        usados.push(elegido.nombre);
-        const mismoEjercicio = elegido.nombre === it.nombre;
-        return {
-          workout_day_id: wd.id,
-          exercise_id: elegido.id,
-          orden: j,
-          series_objetivo: it.series,
-          rep_min: it.repMin,
-          rep_max: it.repMax,
-          rir_objetivo: it.rir,
-          carga_actual: mismoEjercicio ? it.carga : null, // si es sustituto, sin carga del testeo
-          tecnica_aprobada: false,
-          bloque: it.bloque,
-          agrupacion: it.agrupacion,
-          descanso_seg: it.descansoSeg,
-          metodo: it.metodo ?? null,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null);
-
-    if (filas.length) await supabase.from('day_exercises').insert(filas);
+    if (d.ejercicios.length) {
+      await supabase
+        .from('day_exercises')
+        .insert(d.ejercicios.map((e) => ({ ...e, workout_day_id: wd.id, tecnica_aprobada: false })));
+    }
   }
 
   return true;

@@ -19,14 +19,14 @@ export default async function BienvenidaPage() {
 
   const pasos = [
     {
-      t: 'Hacé tu testeo inicial',
+      t: 'Contanos de vos y elegí cómo arrancar',
       d: esRunning
-        ? 'Un test de Cooper (correr 12 min) y tus medidas. Con eso calculamos tus zonas de ritmo.'
-        : 'Tus medidas y un test de fuerza por RIR. Con eso definimos tus cargas de arranque.',
+        ? 'Cargás tus medidas. Si ya corrés, hacés un test de Cooper; si estás empezando, arrancás sin él y lo hacés más adelante.'
+        : 'Cargás tus medidas. Si ya entrenás, hacés un test de fuerza rápido; si estás empezando, arrancás sin pesos y los vas cargando en tu primera semana.',
     },
     {
-      t: 'Tu coach arma tu plan',
-      d: 'A tu medida, según tu objetivo, tu nivel y tu equipo. Lo vas a ver en “Tu plan”.',
+      t: 'Tu plan se arma a tu medida',
+      d: 'Según tu objetivo, tu nivel y tu equipo. Si empezás de cero, lo ves al instante; tu coach lo revisa y lo afina.',
     },
     {
       t: 'Entrená y registrá',
