@@ -4,6 +4,7 @@ import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
 import { registrarAsistencia } from './asistencia-actions';
+import { calcularRacha } from '@/engine/racha';
 
 export default async function ClienteHome({
   searchParams,
@@ -53,21 +54,18 @@ export default async function ClienteHome({
   const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
   let asisHoy: boolean | null = null;
   let entrenadosSemana = 0;
+  let racha = 0;
   if (plan) {
-    const { data: ah } = await supabase
+    const hace60 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    const { data: regs } = await supabase
       .from('asistencias')
-      .select('asistio')
+      .select('fecha, asistio')
       .eq('client_id', user.id)
-      .eq('fecha', hoyISO)
-      .maybeSingle();
-    asisHoy = ah ? (ah.asistio as boolean) : null;
-    const { data: aw } = await supabase
-      .from('asistencias')
-      .select('fecha')
-      .eq('client_id', user.id)
-      .eq('asistio', true)
-      .gte('fecha', hace7);
-    entrenadosSemana = (aw ?? []).length;
+      .gte('fecha', hace60);
+    const registros = (regs ?? []) as { fecha: string; asistio: boolean }[];
+    asisHoy = registros.find((r) => r.fecha === hoyISO)?.asistio ?? null;
+    entrenadosSemana = registros.filter((r) => r.asistio && r.fecha >= hace7).length;
+    racha = calcularRacha(registros);
   }
 
   return (
@@ -97,8 +95,21 @@ export default async function ClienteHome({
             {plan.split ? `${plan.split} · ` : ''}Elegí el día que te toca entrenar.
           </p>
 
-          {/* Check diario de asistencia */}
+          {/* Racha + check diario de asistencia */}
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="mb-3 flex items-center gap-3 rounded-lg bg-orange-50 p-3">
+              <span className="text-3xl">🔥</span>
+              <div>
+                <p className="text-2xl font-bold leading-none text-orange-600">{racha}</p>
+                <p className="text-xs text-slate-600">
+                  {racha === 0
+                    ? '¡Empezá tu racha hoy!'
+                    : racha === 1
+                      ? 'día de racha · ¡seguí así!'
+                      : 'días de racha · ¡no la cortes!'}
+                </p>
+              </div>
+            </div>
             {asisHoy === null ? (
               <>
                 <p className="font-medium text-slate-900">¿Entrenaste hoy?</p>
