@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getSesion } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { signOut } from '@/app/login/actions';
+import { registrarAsistencia } from './asistencia-actions';
 
 export default async function ClienteHome({
   searchParams,
@@ -47,6 +48,28 @@ export default async function ClienteHome({
       ].sort((a, b) => a.orden - b.orden)
     : [];
 
+  // Check diario de asistencia (solo con plan activo).
+  const hoyISO = new Date().toISOString().slice(0, 10);
+  const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  let asisHoy: boolean | null = null;
+  let entrenadosSemana = 0;
+  if (plan) {
+    const { data: ah } = await supabase
+      .from('asistencias')
+      .select('asistio')
+      .eq('client_id', user.id)
+      .eq('fecha', hoyISO)
+      .maybeSingle();
+    asisHoy = ah ? (ah.asistio as boolean) : null;
+    const { data: aw } = await supabase
+      .from('asistencias')
+      .select('fecha')
+      .eq('client_id', user.id)
+      .eq('asistio', true)
+      .gte('fecha', hace7);
+    entrenadosSemana = (aw ?? []).length;
+  }
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
@@ -73,6 +96,34 @@ export default async function ClienteHome({
           <p className="text-sm text-slate-500">
             {plan.split ? `${plan.split} · ` : ''}Elegí el día que te toca entrenar.
           </p>
+
+          {/* Check diario de asistencia */}
+          <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+            {asisHoy === null ? (
+              <>
+                <p className="font-medium text-slate-900">¿Entrenaste hoy?</p>
+                <div className="mt-2 flex gap-2">
+                  <form action={registrarAsistencia}>
+                    <input type="hidden" name="asistio" value="si" />
+                    <button className="rounded-lg bg-marca-acento px-4 py-2 text-sm font-semibold text-white">
+                      Sí, entrené 💪
+                    </button>
+                  </form>
+                  <form action={registrarAsistencia}>
+                    <input type="hidden" name="asistio" value="no" />
+                    <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">
+                      Hoy no
+                    </button>
+                  </form>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-slate-700">
+                {asisHoy ? 'Hoy: entrenaste ✅' : 'Hoy: día sin entrenar 😴'} · Esta semana:{' '}
+                <b>{entrenadosSemana}</b> día(s) entrenado(s).
+              </p>
+            )}
+          </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {dias.map((d, i) => (
               <Link

@@ -166,6 +166,16 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
     .order('created_at', { ascending: false });
   const propuestas = (propRaw ?? []) as unknown as Propuesta[];
 
+  // Adherencia: días entrenados en los últimos 7.
+  const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const { data: asisRows } = await supabase
+    .from('asistencias')
+    .select('fecha')
+    .eq('client_id', id)
+    .eq('asistio', true)
+    .gte('fecha', hace7);
+  const asistenciaSemana = (asisRows ?? []).length;
+
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <Link href="/coach/clientes" className="text-sm text-marca-acento">
@@ -184,6 +194,7 @@ export default async function ClienteDetalle({ params }: { params: Promise<{ id:
           <span>Edad: {edad ?? '—'}</span>
           <span>Fase: {detalle.fase}</span>
           <span>Nivel: {detalle.nivel ?? 'sin asignar'}</span>
+          <span>Asistencia (7d): {asistenciaSemana} día(s)</span>
         </div>
         {detalle.lesiones && <p className="mt-2">⚠️ Lesiones: {detalle.lesiones}</p>}
       </section>
