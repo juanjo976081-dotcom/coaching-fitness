@@ -7,6 +7,7 @@ import { armarPlan } from '@/engine/plan';
 import { distribucionConcurrente, sesionesRunning, type SesionRunning } from '@/engine/running';
 import { semanasHasta, planSemanaCarrera, type DistanciaCarrera } from '@/engine/plan-carrera';
 import { adaptarEjercicio, type EjLib } from '@/engine/equipamiento';
+import { armarFuerzaRunner } from '@/engine/fuerza-runner';
 import type { Nivel, Sexo } from '@/engine/types';
 
 export async function guardarRevision(formData: FormData): Promise<void> {
@@ -102,8 +103,10 @@ export async function generarPlan(formData: FormData): Promise<void> {
     splitLabel = `${dist.fuerza} fuerza + ${dist.running} running`;
   }
 
-  const planGen = armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas);
-  const diasFuerza = planGen.dias.slice(0, fuerzaCount);
+  // Fuerza: runners usan días específicos (bajo volumen); el resto, el split de gym.
+  const diasFuerza = esRunningObj
+    ? armarFuerzaRunner(det.nivel as Nivel, cargas)
+    : armarPlan(det.sexo as Sexo, det.nivel as Nivel, 1, cargas).dias.slice(0, fuerzaCount);
 
   // Intercalar fuerza y running: F, R, F, R...
   type Item =
