@@ -330,6 +330,62 @@ export async function rechazarPropuesta(formData: FormData): Promise<void> {
   redirect(`/coach/clientes/${clientId}`);
 }
 
+// Aprueba una solicitud de cambio de perfil: aplica los nuevos datos a client_details.
+// El cambio recién afecta el plan cuando el coach lo regenera/avanza.
+export async function aprobarCambioPerfil(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  const cambioId = String(formData.get('cambio_id') ?? '');
+  if (!clientId || !cambioId) return;
+
+  const supabase = await createClient();
+
+  const { data: c } = await supabase
+    .from('cambios_perfil')
+    .select('objetivo, dias_disponibles, equipamiento, lesiones, carrera_distancia, carrera_fecha, estado')
+    .eq('id', cambioId)
+    .eq('client_id', clientId)
+    .maybeSingle();
+  if (!c || c.estado !== 'pendiente') {
+    redirect(`/coach/clientes/${clientId}`);
+  }
+
+  const esCarrera = (c.objetivo as string | null) === 'Correr una carrera';
+  await supabase
+    .from('client_details')
+    .update({
+      objetivo: c.objetivo,
+      dias_disponibles: c.dias_disponibles,
+      equipamiento: c.equipamiento,
+      lesiones: c.lesiones,
+      carrera_distancia: esCarrera ? c.carrera_distancia : null,
+      carrera_fecha: esCarrera ? c.carrera_fecha : null,
+    })
+    .eq('id', clientId);
+
+  await supabase
+    .from('cambios_perfil')
+    .update({ estado: 'aprobada', resolved_at: new Date().toISOString() })
+    .eq('id', cambioId);
+
+  revalidatePath(`/coach/clientes/${clientId}`);
+  redirect(`/coach/clientes/${clientId}?cambio=aprobado`);
+}
+
+// Rechaza una solicitud de cambio de perfil (no toca los datos del cliente).
+export async function rechazarCambioPerfil(formData: FormData): Promise<void> {
+  const clientId = String(formData.get('client_id') ?? '');
+  const cambioId = String(formData.get('cambio_id') ?? '');
+  if (!clientId || !cambioId) return;
+  const supabase = await createClient();
+  await supabase
+    .from('cambios_perfil')
+    .update({ estado: 'rechazada', resolved_at: new Date().toISOString() })
+    .eq('id', cambioId)
+    .eq('client_id', clientId);
+  revalidatePath(`/coach/clientes/${clientId}`);
+  redirect(`/coach/clientes/${clientId}?cambio=rechazado`);
+}
+
 // Activa el plan (y archiva cualquier otro activo del cliente).
 export async function activarPlan(formData: FormData): Promise<void> {
   const clientId = String(formData.get('client_id') ?? '');

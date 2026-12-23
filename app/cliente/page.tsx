@@ -164,6 +164,16 @@ export default async function ClienteHome({
 
       {plan && (
         <Link
+          href="/cliente/datos"
+          className="mt-3 flex items-center justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-3 text-sm font-medium text-white transition hover:border-white"
+        >
+          <span>⚙️ Mis datos y medidas</span>
+          <span>→</span>
+        </Link>
+      )}
+
+      {plan && (
+        <Link
           href="/cliente/fotos"
           className={`mt-3 flex items-center justify-between rounded-xl p-3 text-sm font-medium transition ${
             fotosMes

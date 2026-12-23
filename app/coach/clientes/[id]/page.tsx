@@ -9,6 +9,8 @@ import {
   aprobarPropuesta,
   rechazarPropuesta,
   avanzarSemana,
+  aprobarCambioPerfil,
+  rechazarCambioPerfil,
 } from './actions';
 
 interface Propuesta {
@@ -28,6 +30,29 @@ const TIPO_LABEL: Record<string, string> = {
   mantener: '➡️ Mantener',
   sumar_rep: '➕ Sumar rep',
 };
+
+interface CambioPerfil {
+  id: string;
+  objetivo: string | null;
+  dias_disponibles: number | null;
+  equipamiento: string | null;
+  lesiones: string | null;
+  carrera_distancia: string | null;
+  carrera_fecha: string | null;
+  motivo: string | null;
+  created_at: string;
+}
+
+interface MedidaReciente {
+  fecha: string;
+  peso: number | null;
+  grasa_pct: number | null;
+  cintura: number | null;
+  cadera: number | null;
+  pecho: number | null;
+  brazo: number | null;
+  muslo: number | null;
+}
 
 interface DiaPlan {
   id: string;
@@ -107,16 +132,20 @@ export default async function ClienteDetalle({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ avance?: string }>;
+  searchParams: Promise<{ avance?: string; cambio?: string }>;
 }) {
   const { id } = await params;
-  const { avance } = await searchParams;
+  const { avance, cambio } = await searchParams;
   const AVANCE_MSG: Record<string, string> = {
     ok: '✅ Semana siguiente generada (borrador). Revisá y activá el plan.',
     mantener: '⏸️ Adherencia baja esta semana: el plan NO avanzó. Se mantiene la semana actual.',
     finalizado: '🏁 El plan llegó a su última semana (carrera).',
     sinplan: 'No hay un plan activo para avanzar.',
     error: 'No se pudo generar la semana siguiente.',
+  };
+  const CAMBIO_MSG: Record<string, string> = {
+    aprobado: '✅ Cambio aplicado al perfil. Acordate de regenerar el plan para que tome los nuevos datos.',
+    rechazado: 'Solicitud de cambio rechazada.',
   };
   const { user, perfil } = await getSesion();
   if (!user) redirect('/login');
@@ -126,7 +155,9 @@ export default async function ClienteDetalle({
 
   const { data: detalle } = await supabase
     .from('client_details')
-    .select('id, sexo, fecha_nacimiento, objetivo, fase, nivel, dias_disponibles, equipamiento, lesiones')
+    .select(
+      'id, sexo, fecha_nacimiento, objetivo, fase, nivel, dias_disponibles, equipamiento, lesiones, carrera_distancia, carrera_fecha',
+    )
     .eq('id', id)
     .maybeSingle();
   if (!detalle) redirect('/coach/clientes');
@@ -181,6 +212,27 @@ export default async function ClienteDetalle({
     .order('created_at', { ascending: false });
   const propuestas = (propRaw ?? []) as unknown as Propuesta[];
 
+  // Solicitudes de cambio de perfil pendientes (el cliente pidió cambiar su plan).
+  const { data: cambioRaw } = await supabase
+    .from('cambios_perfil')
+    .select(
+      'id, objetivo, dias_disponibles, equipamiento, lesiones, carrera_distancia, carrera_fecha, motivo, created_at',
+    )
+    .eq('client_id', id)
+    .eq('estado', 'pendiente')
+    .order('created_at', { ascending: false });
+  const cambios = (cambioRaw ?? []) as CambioPerfil[];
+
+  // Medidas más recientes (el cliente las actualiza; el coach las ve).
+  const { data: medRows } = await supabase
+    .from('measurements')
+    .select('fecha, peso, grasa_pct, cintura, cadera, pecho, brazo, muslo')
+    .eq('client_id', id)
+    .order('fecha', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(1);
+  const medReciente = (medRows?.[0] ?? null) as MedidaReciente | null;
+
   // Adherencia: días entrenados en los últimos 7.
   const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
   const { data: asisRows } = await supabase
@@ -231,6 +283,98 @@ export default async function ClienteDetalle({
         </div>
       )}
 
+      {cambio && CAMBIO_MSG[cambio] && (
+        <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900 p-3 text-sm text-neutral-200">
+          {CAMBIO_MSG[cambio]}
+        </div>
+      )}
+
+      {/* Solicitudes de cambio de perfil pendientes */}
+      {cambios.length > 0 && (
+        <section className="mt-6 rounded-xl border border-amber-500/40 bg-neutral-800 p-4">
+          <h2 className="font-semibold text-amber-300">
+            ✋ Solicitud{cambios.length > 1 ? 'es' : ''} de cambio ({cambios.length})
+          </h2>
+          <p className="text-sm text-neutral-300">
+            El cliente pidió cambiar su plan. Aprobá para aplicar los datos; después regenerá el plan.
+          </p>
+          <div className="mt-3 space-y-3">
+            {cambios.map((c) => {
+              const filas: { label: string; actual: string; nuevo: string }[] = [
+                {
+                  label: 'Objetivo',
+                  actual: (detalle.objetivo as string | null) ?? '—',
+                  nuevo: c.objetivo ?? '—',
+                },
+                {
+                  label: 'Días/sem',
+                  actual: String(detalle.dias_disponibles ?? '—'),
+                  nuevo: String(c.dias_disponibles ?? '—'),
+                },
+                {
+                  label: 'Equipo',
+                  actual: (detalle.equipamiento as string | null) ?? '—',
+                  nuevo: c.equipamiento ?? '—',
+                },
+                {
+                  label: 'Lesiones',
+                  actual: (detalle.lesiones as string | null) ?? '—',
+                  nuevo: c.lesiones ?? '—',
+                },
+              ];
+              if (c.objetivo === 'Correr una carrera' || detalle.objetivo === 'Correr una carrera') {
+                filas.push({
+                  label: 'Carrera',
+                  actual: `${(detalle.carrera_distancia as string | null) ?? '—'}${
+                    detalle.carrera_fecha ? ` · ${detalle.carrera_fecha}` : ''
+                  }`,
+                  nuevo: `${c.carrera_distancia ?? '—'}${c.carrera_fecha ? ` · ${c.carrera_fecha}` : ''}`,
+                });
+              }
+              return (
+                <div key={c.id} className="rounded-lg border border-neutral-800 bg-neutral-900 p-3">
+                  <ul className="space-y-1 text-sm">
+                    {filas.map((f) => {
+                      const cambió = f.actual !== f.nuevo;
+                      return (
+                        <li key={f.label} className={cambió ? 'text-neutral-100' : 'text-neutral-500'}>
+                          <span className="text-xs uppercase text-neutral-500">{f.label}:</span>{' '}
+                          {cambió ? (
+                            <>
+                              <span className="line-through text-neutral-500">{f.actual}</span> →{' '}
+                              <b>{f.nuevo}</b>
+                            </>
+                          ) : (
+                            f.actual
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {c.motivo && <p className="mt-2 text-xs text-neutral-400">💬 {c.motivo}</p>}
+                  <div className="mt-3 flex gap-2">
+                    <form action={aprobarCambioPerfil}>
+                      <input type="hidden" name="client_id" value={id} />
+                      <input type="hidden" name="cambio_id" value={c.id} />
+                      <button className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-semibold text-black">
+                        Aprobar cambio
+                      </button>
+                    </form>
+                    <form action={rechazarCambioPerfil}>
+                      <input type="hidden" name="client_id" value={id} />
+                      <input type="hidden" name="cambio_id" value={c.id} />
+                      <button className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300">
+                        Rechazar
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Datos del cuestionario */}
       <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
         <h2 className="mb-2 font-semibold text-neutral-100">Perfil</h2>
@@ -243,6 +387,26 @@ export default async function ClienteDetalle({
         </div>
         {detalle.lesiones && <p className="mt-2">⚠️ Lesiones: {detalle.lesiones}</p>}
       </section>
+
+      {medReciente && (
+        <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-sm text-neutral-300">
+          <h2 className="mb-2 font-semibold text-neutral-100">
+            Medidas actuales <span className="text-xs font-normal text-neutral-500">· {medReciente.fecha}</span>
+          </h2>
+          <div className="grid grid-cols-3 gap-1">
+            <span>Peso: {medReciente.peso ?? '—'} kg</span>
+            <span>Cintura: {medReciente.cintura ?? '—'} cm</span>
+            <span>Cadera: {medReciente.cadera ?? '—'} cm</span>
+            <span>Pecho: {medReciente.pecho ?? '—'} cm</span>
+            <span>Brazo: {medReciente.brazo ?? '—'} cm</span>
+            <span>Muslo: {medReciente.muslo ?? '—'} cm</span>
+            <span>% grasa: {medReciente.grasa_pct ?? '—'}</span>
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">
+            El cliente las actualiza desde la app. Son las más recientes que cargó.
+          </p>
+        </section>
+      )}
 
       {fotos.length > 0 && (
         <section className="mt-6 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
