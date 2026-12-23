@@ -85,7 +85,10 @@ export default async function ClienteHome({
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">Mi entrenamiento</p>
+          <p className="text-xs font-extrabold tracking-tight text-slate-900">
+            PRJCT180<span className="text-slate-900">.</span>
+          </p>
+          <p className="mt-2 text-sm text-slate-500">Mi entrenamiento</p>
           <h1 className="text-2xl font-bold text-slate-900">Hola, {perfil?.nombre ?? 'crack'} 💪</h1>
         </div>
         <form action={signOut}>

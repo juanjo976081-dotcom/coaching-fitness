@@ -12,7 +12,10 @@ export default async function CoachHome() {
     <main className="mx-auto max-w-2xl px-4 py-10">
       <header className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-slate-500">Panel del coach</p>
+          <p className="text-xs font-extrabold tracking-tight text-slate-900">
+            PRJCT180<span className="text-slate-900">.</span>
+          </p>
+          <p className="mt-2 text-sm text-slate-500">Panel del coach</p>
           <h1 className="text-2xl font-bold text-slate-900">Hola, {perfil.nombre ?? 'coach'} 👋</h1>
         </div>
         <form action={signOut}>
@@ -38,18 +41,6 @@ export default async function CoachHome() {
           <p className="mt-1 text-sm text-slate-500">Ver testeos y asignar nivel.</p>
         </Link>
       </nav>
-
-      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="font-semibold text-slate-900">Próximas rebanadas</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
-          <li>Librería de ejercicios (rutinas base hombre/mujer)</li>
-          <li>Crear clientes y su testeo inicial</li>
-          <li>Aprobar propuestas del motor</li>
-        </ul>
-        <p className="mt-4 text-xs text-slate-400">
-          Rebanada 3 lista: login con roles funcionando. Rol actual: <b>{perfil.rol}</b>.
-        </p>
-      </section>
     </main>
   );
 }
